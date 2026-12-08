@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('我的报名')}"></head>
+<body>
+<header th:replace="~{fragments/header :: header('mine')}"></header>
+
+<main class="container">
+    <div th:replace="~{fragments/flash :: flash}"></div>
+
+    <div class="section-head mt-24">
+        <div>
+            <h2>我的报名</h2>
+            <div class="sub">
+                当前账号：<strong th:text="${currentUser.realName}">张三</strong>
+                <span th:if="${currentUser.studentNo != null}" th:text="|（学号 ${currentUser.studentNo}）|"></span>
+                · 共 <strong th:text="${count}">0</strong> 条报名记录
+            </div>
+        </div>
+        <a class="btn btn-primary btn-sm" th:href="@{/activities}">继续报名其他活动</a>
+    </div>
+
+    <div class="panel">
+        <div class="table-wrap">
+            <table class="data">
+                <thead>
+                <tr>
+                    <th>活动名称</th>
+                    <th>活动时间</th>
+                    <th>地点</th>
+                    <th>活动状态</th>
+                    <th>报名时间</th>
+                    <th>备注</th>
+                    <th class="text-right">操作</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="reg : ${registrations}">
+                    <td>
+                        <a class="cell-title" th:href="@{/activities/{id}(id=${reg.activity.id})}"
+                           th:text="${reg.activity.title}">活动名称</a>
+                        <div class="cell-sub" th:text="${reg.activity.organizer}">主办方</div>
+                    </td>
+                    <td class="small" th:text="${reg.activity.startTimeText}">2025-01-01 09:00</td>
+                    <td class="small" th:text="${reg.activity.location}">地点</td>
+                    <td><span class="badge" th:classappend="${reg.activity.status.cssClass}"
+                              th:text="${reg.activity.status.label}">报名中</span></td>
+                    <td class="small" th:text="${reg.createdAtText}">2025-01-01</td>
+                    <td class="small" th:text="${reg.remark} ?: '—'">—</td>
+                    <td class="text-right">
+                        <form th:action="@{/registrations/{rid}/cancel(rid=${reg.id})}" method="post"
+                              style="margin:0"
+                              onsubmit="return confirm('确定取消这条报名吗？');">
+                            <button type="submit" class="btn btn-danger btn-sm">取消报名</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(registrations)}">
+                    <td colspan="7">
+                        <div class="empty">
+                            <div class="empty-icon">🎫</div>
+                            <h3>你还没有报名任何活动</h3>
+                            <p class="small">去活动广场挑一个感兴趣的活动吧。</p>
+                            <div class="mt-16">
+                                <a class="btn btn-primary btn-sm" th:href="@{/activities}">去活动广场</a>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

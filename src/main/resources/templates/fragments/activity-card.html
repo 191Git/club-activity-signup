@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- 活动卡片：首页、活动广场、搜索结果共用（只展示已发布活动）
+     右上角：热度火花（颜色/大小按热度分级）；右下角：浏览次数 -->
+<article th:fragment="card(item)" class="activity-card">
+    <div class="card-top">
+        <div class="card-headline">
+            <span class="chip" th:text="${item.category == null} ? '未分类' : ${item.category.label}">学术讲座</span>
+            <a class="card-title mt-8" style="display:block"
+               th:href="@{/activities/{id}(id=${item.id})}" th:text="${item.title}">活动名称</a>
+        </div>
+        <div class="card-corner">
+            <span class="heat-spark" th:classappend="'heat-' + ${item.heatLevel}"
+                  th:title="|热度：${item.heatLabel}（报名 ${item.registeredCount} · 期待 ${item.wishCount}）|"
+                  aria-hidden="true">🔥</span>
+            <div class="date-badge">
+                <span class="d" th:text="${item.monthDay}">18</span>
+                <span class="m" th:text="${item.monthText}">5月</span>
+            </div>
+        </div>
+    </div>
+    <div class="card-meta">
+        <span th:text="|🕒 ${item.shortStartTime}|">05-18 14:00</span>
+        <span th:text="|📍 ${item.location}|">实验楼</span>
+    </div>
+    <p class="card-desc" th:text="${item.descriptionExcerpt}">活动内容摘要</p>
+    <div>
+        <div class="flex between small" style="margin-bottom:5px">
+            <span class="seats-text" th:text="|已报名 ${item.registeredCount} / ${item.capacity} 人|">已报名 0/60</span>
+            <span class="badge" th:classappend="${item.status.cssClass}" th:text="${item.status.label}">报名中</span>
+        </div>
+        <div class="progress"
+             th:classappend="${item.full ? 'full' : (item.occupancyPercent >= 80 ? 'warn' : '')}">
+            <span th:style="|width: ${item.occupancyPercent}%|"></span>
+        </div>
+    </div>
+    <div class="card-foot">
+        <span class="card-views" th:title="|已被浏览 ${item.viewCount} 次|">
+            👁 <span th:text="${item.viewCount}">0</span>
+        </span>
+        <span class="seats-text"
+              th:text="${item.full ? '名额已满' : '剩余 ' + item.remainingSeats + ' 个名额'}">剩余名额</span>
+        <a class="btn btn-ghost btn-sm" th:href="@{/activities/{id}(id=${item.id})}">查看详情 →</a>
+    </div>
+</article>
+
+</body>
+</html>

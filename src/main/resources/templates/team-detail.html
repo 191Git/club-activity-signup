@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('招募详情')}"></head>
+<body>
+<header th:replace="~{fragments/header :: header('teams')}"></header>
+
+<main class="container">
+    <div th:replace="~{fragments/flash :: flash}"></div>
+
+    <div class="section-head mt-24">
+        <div>
+            <h2 th:text="${recruit.title}">招募标题</h2>
+            <div class="sub">
+                对应活动：<a th:href="@{/activities/{id}(id=${recruit.activity.id})}"
+                            th:text="${recruit.activity.title}">活动</a>
+                <span class="team-status ml-8" th:classappend="${recruit.status.cssClass}"
+                      th:text="${recruit.status.label}">招募中</span>
+            </div>
+        </div>
+        <a class="btn btn-ghost btn-sm" th:href="@{/teams}">← 返回招募广场</a>
+    </div>
+
+    <div class="detail-layout">
+        <div>
+            <div class="panel">
+                <div class="panel-head">
+                    <h3>队伍信息</h3>
+                    <span class="small muted" th:text="|发布于 ${recruit.createdAtText}|">发布时间</span>
+                </div>
+                <div class="panel-body">
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <div class="k">队长</div>
+                            <div class="v" th:text="${recruit.captain.realName}">队长</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="k">队伍人数</div>
+                            <div class="v" th:text="|${recruit.memberCount} / ${recruit.neededCount} 人|">2/4 人</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="k">还缺</div>
+                            <div class="v" th:text="|${recruit.remaining} 人|">2 人</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="k">联系方式</div>
+                            <div class="v" th:text="${recruit.contact} ?: '队长暂未公开'">联系方式</div>
+                        </div>
+                    </div>
+
+                    <div class="divider"></div>
+                    <div class="k small muted mb-16">招募说明</div>
+                    <p class="desc-text" th:text="${recruit.description} ?: '队长暂未填写招募说明。'">说明</p>
+                </div>
+            </div>
+
+            <div class="panel mt-24">
+                <div class="panel-head">
+                    <h3>队伍成员</h3>
+                    <span class="small muted" th:text="|共 ${#lists.size(members)} 人|">共 0 人</span>
+                </div>
+                <div class="table-wrap">
+                    <table class="data">
+                        <thead>
+                        <tr>
+                            <th style="width:60px">序号</th>
+                            <th>成员</th>
+                            <th>身份</th>
+                            <th>加入时间</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="m, iter : ${members}">
+                            <td th:text="${iter.count}">1</td>
+                            <td>
+                                <div class="cell-title" th:text="${m.user.realName}">姓名</div>
+                                <div class="cell-sub" th:text="|账号 ${m.user.username}|">账号</div>
+                            </td>
+                            <td>
+                                <span class="chip" th:if="${m.user.id == recruit.captain.id}">队长</span>
+                                <span class="small muted" th:if="${m.user.id != recruit.captain.id}">队员</span>
+                            </td>
+                            <td class="small" th:text="${m.joinedAtText}">时间</td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(members)}">
+                            <td colspan="4">
+                                <div class="empty" style="padding:30px">还没有成员加入</div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <aside class="side-panel">
+            <div class="panel">
+                <div class="panel-head"><h3>加入队伍</h3></div>
+                <div class="panel-body">
+                    <div class="seat-big">
+                        <span th:text="${recruit.remaining}">2</span>
+                        <small th:text="|/ 还缺 ${recruit.remaining} 人|">还缺</small>
+                    </div>
+                    <div class="progress mt-16" th:classappend="${recruit.full ? 'full' : ''}">
+                        <span th:style="|width: ${recruit.neededCount == 0 ? 0 : (recruit.memberCount * 100 / recruit.neededCount)}%|"></span>
+                    </div>
+                    <div class="divider"></div>
+
+                    <div th:if="${!loggedIn}">
+                        <a class="btn btn-primary btn-block btn-lg"
+                           th:href="@{/login(redirect='/teams/' + recruit.id)}">登录后加入</a>
+                    </div>
+
+                    <div th:if="${loggedIn and joined}">
+                        <div class="flash flash-success" style="margin:0 0 12px">
+                            <span>✔</span><span>你已加入这个队伍</span>
+                        </div>
+                        <form th:if="${!isCaptain}" th:action="@{/teams/{id}/leave(id=${recruit.id})}"
+                              method="post" style="margin:0" onsubmit="return confirm('确定退出该队伍吗？');">
+                            <button type="submit" class="btn btn-danger btn-block">退出队伍</button>
+                        </form>
+                        <div class="small muted mt-8">你是队长，可以关闭或删除该招募。</div>
+                    </div>
+
+                    <div th:if="${loggedIn and !joined}">
+                        <form th:if="${recruit.status.name() == 'OPEN'}"
+                              th:action="@{/teams/{id}/join(id=${recruit.id})}" method="post" style="margin:0">
+                            <button type="submit" class="btn btn-primary btn-block btn-lg">加入队伍</button>
+                        </form>
+                        <button th:if="${recruit.status.name() != 'OPEN'}" type="button"
+                                class="btn btn-ghost btn-block btn-lg" disabled>
+                            该队伍当前不可加入
+                        </button>
+                    </div>
+
+                    <div class="divider"></div>
+                    <div class="small muted">加入前建议先看对应活动的报名要求；报名活动与加入队伍是两件事，记得都完成。</div>
+                </div>
+            </div>
+
+            <div class="panel mt-24" th:if="${canManageTeam}">
+                <div class="panel-head"><h3>队长操作</h3></div>
+                <div class="panel-body">
+                    <form th:if="${recruit.status.name() == 'OPEN'}"
+                          th:action="@{/teams/{id}/close(id=${recruit.id})}" method="post" style="margin:0 0 10px">
+                        <button type="submit" class="btn btn-ghost btn-block">关闭招募</button>
+                    </form>
+                    <form th:action="@{/teams/{id}/delete(id=${recruit.id})}" method="post" style="margin:0"
+                          onsubmit="return confirm('确定删除该招募吗？成员关系会一并删除。');">
+                        <button type="submit" class="btn btn-danger btn-block">删除招募</button>
+                    </form>
+                </div>
+            </div>
+        </aside>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

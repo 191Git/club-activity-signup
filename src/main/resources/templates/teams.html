@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('组队招募')}"></head>
+<body>
+<header th:replace="~{fragments/header :: header('teams')}"></header>
+
+<main class="container">
+    <div th:replace="~{fragments/flash :: flash}"></div>
+
+    <div class="section-head mt-24">
+        <div>
+            <h2>组队招募</h2>
+            <div class="sub">
+                多人活动可以在这里发布招人消息：填写队伍人数与联系方式，同学点「加入队伍」即可组队。
+                当前招募中 <strong th:text="${openTeamCount}">0</strong> 支队伍。
+            </div>
+        </div>
+        <a class="btn btn-primary btn-sm" th:if="${loggedIn}" th:href="@{/teams/new}">+ 发布招人消息</a>
+        <a class="btn btn-primary btn-sm" th:if="${!loggedIn}" th:href="@{/login(redirect='/teams/new')}">登录后发布</a>
+    </div>
+
+    <div class="team-grid mt-16" th:if="${!#lists.isEmpty(recruits)}">
+        <div class="team-card" th:each="t : ${recruits}">
+            <div class="team-card-top">
+                <span class="chip" th:text="${t.activity.category == null} ? '活动' : ${t.activity.category.label}">分类</span>
+                <span class="team-status" th:classappend="${t.status.cssClass}" th:text="${t.status.label}">招募中</span>
+            </div>
+            <a class="team-card-title" th:href="@{/teams/{id}(id=${t.id})}" th:text="${t.title}">招募标题</a>
+            <div class="team-card-activity">
+                活动：<a th:href="@{/activities/{id}(id=${t.activity.id})}" th:text="${t.activity.title}">活动名称</a>
+            </div>
+            <p class="team-summary" th:text="${t.summary}">招募说明</p>
+            <div class="team-progress-row">
+                <div class="progress"
+                     th:classappend="${t.full ? 'full' : ''}">
+                    <span th:style="|width: ${t.neededCount == 0 ? 0 : (t.memberCount * 100 / t.neededCount)}%|"></span>
+                </div>
+                <span class="small muted" th:text="|${t.memberCount}/${t.neededCount} 人|">2/4 人</span>
+            </div>
+            <div class="team-card-meta">
+                <span th:text="|队长：${t.captain.realName}|">队长</span>
+                <span th:text="|发布于 ${t.createdAtText}|">时间</span>
+            </div>
+            <a class="btn btn-ghost btn-sm btn-block" th:href="@{/teams/{id}(id=${t.id})}">查看队伍 →</a>
+        </div>
+    </div>
+
+    <div class="panel mt-24" th:if="${#lists.isEmpty(recruits)}">
+        <div class="empty">
+            <div class="empty-icon">🤝</div>
+            <h3>还没有招募信息</h3>
+            <p class="small">挑一个多人活动，发布第一条招人消息吧。</p>
+        </div>
+    </div>
+
+    <div class="pagination" th:if="${page.totalPages > 1}">
+        <a class="page-link" th:classappend="${page.first} ? 'disabled'"
+           th:href="@{/teams(page=${page.number - 1})}">上一页</a>
+        <th:block th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}">
+            <a class="page-link" th:classappend="${i == page.number} ? 'active'"
+               th:href="@{/teams(page=${i})}" th:text="${i + 1}">1</a>
+        </th:block>
+        <a class="page-link" th:classappend="${page.last} ? 'disabled'"
+           th:href="@{/teams(page=${page.number + 1})}">下一页</a>
+    </div>
+
+    <!-- 我发布的招募 -->
+    <div class="panel mt-24" th:if="${myTeams != null and !#lists.isEmpty(myTeams)}">
+        <div class="panel-head">
+            <h3>我发布的招募</h3>
+            <span class="small muted" th:text="|共 ${#lists.size(myTeams)} 条|">共 0 条</span>
+        </div>
+        <div class="table-wrap">
+            <table class="data">
+                <thead>
+                <tr>
+                    <th>招募标题</th>
+                    <th>对应活动</th>
+                    <th>人数</th>
+                    <th>状态</th>
+                    <th class="text-right">操作</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="t : ${myTeams}">
+                    <td><a class="cell-title" th:href="@{/teams/{id}(id=${t.id})}" th:text="${t.title}">标题</a></td>
+                    <td class="small" th:text="${t.activity.title}">活动</td>
+                    <td class="small" th:text="|${t.memberCount}/${t.neededCount} 人|">人数</td>
+                    <td><span class="team-status" th:classappend="${t.status.cssClass}" th:text="${t.status.label}">状态</span></td>
+                    <td class="text-right">
+                        <a class="btn btn-ghost btn-sm" th:href="@{/teams/{id}(id=${t.id})}">管理</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

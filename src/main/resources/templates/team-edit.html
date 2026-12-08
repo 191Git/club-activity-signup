@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('发布招募')}"></head>
+<body>
+<header th:replace="~{fragments/header :: header('teams')}"></header>
+
+<main class="container">
+    <div th:replace="~{fragments/flash :: flash}"></div>
+
+    <div class="section-head mt-24">
+        <div>
+            <h2>发布组队招人消息</h2>
+            <div class="sub">选一个多人活动，说明队伍人数与要求，其他同学就能加入你的队伍。</div>
+        </div>
+        <a class="btn btn-ghost btn-sm" th:href="@{/teams}">← 返回招募广场</a>
+    </div>
+
+    <form class="form-card" method="post" th:action="@{/teams}">
+        <div class="form-stack">
+            <div class="field">
+                <label for="activityId" class="label-required">对应活动 <span class="req">*</span></label>
+                <select id="activityId" name="activityId" required>
+                    <option value="">请选择已发布的活动</option>
+                    <option th:each="a : ${activities}" th:value="${a.id}"
+                            th:text="|${a.title}（${a.startTimeText}）|"
+                            th:selected="${selectedActivityId != null and a.id == selectedActivityId}">活动</option>
+                </select>
+                <div class="hint">只能为已发布的活动组建队伍。</div>
+            </div>
+
+            <div class="field">
+                <label for="title" class="label-required">招募标题 <span class="req">*</span></label>
+                <input type="text" id="title" name="title" maxlength="60" required
+                       placeholder="例如：找三位队友一起参加程序设计竞赛">
+            </div>
+
+            <div class="field">
+                <label for="neededCount" class="label-required">队伍人数（含自己） <span class="req">*</span></label>
+                <input type="number" id="neededCount" name="neededCount" min="2" max="50" value="4" required>
+                <div class="hint">填 4 表示队伍共 4 人：你 + 招 3 人。</div>
+            </div>
+
+            <div class="field">
+                <label for="contact" class="label-optional">联系方式 <span class="optional-tag">选填</span></label>
+                <input type="text" id="contact" name="contact" maxlength="100"
+                       placeholder="例如：QQ 123456 / 微信 xyz">
+            </div>
+
+            <div class="field">
+                <label for="description" class="label-optional">招募说明 <span class="optional-tag">选填</span></label>
+                <textarea id="description" name="description" rows="7" maxlength="2000"
+                          placeholder="例如：需要会一点 Java 的同学，比赛前每周约一次讨论。"></textarea>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-lg">发布招募</button>
+            <a class="btn btn-ghost btn-lg" th:href="@{/teams}">取消</a>
+        </div>
+    </form>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

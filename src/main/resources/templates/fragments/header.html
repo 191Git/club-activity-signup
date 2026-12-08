@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · 社团活动报名平台'">社团活动报名平台</title>
+    <link rel="stylesheet" th:href="@{/css/style.css(v=6)}">
+</head>
+<body>
+
+<!-- 公共页头：品牌 / 导航 / 搜索 / 登录态用户信息（按角色显示入口） -->
+<header class="topbar" th:fragment="header(active)">
+    <div class="container topbar-inner">
+        <a class="brand" th:href="@{/}">
+            <span class="brand-mark">社</span>
+            <span class="brand-text">社团活动报名平台</span>
+        </a>
+
+        <nav class="nav">
+            <a th:href="@{/}" th:classappend="${active == 'home'} ? 'active'">首页</a>
+            <a th:href="@{/activities}" th:classappend="${active == 'activities'} ? 'active'">活动广场</a>
+            <a th:href="@{/teams}" th:classappend="${active == 'teams'} ? 'active'">组队招募</a>
+            <a th:href="@{/my-registrations}" th:if="${loggedIn}"
+               th:classappend="${active == 'mine'} ? 'active'">我的报名</a>
+            <a th:href="@{/manage/activities}" th:if="${canManage}"
+               th:classappend="${active == 'manage'} ? 'active'">活动管理</a>
+            <a th:href="@{/approvals}" th:if="${canApprove}"
+               th:classappend="${active == 'approvals'} ? 'active'">学校审批</a>
+            <a th:href="@{/stats}" th:if="${canViewStats}"
+               th:classappend="${active == 'stats'} ? 'active'">数据看板</a>
+        </nav>
+
+        <form class="nav-search" method="get" th:action="@{/search}" role="search">
+            <input type="text" name="keyword" th:value="${keyword}" placeholder="搜索活动 / 主办方">
+            <button type="submit" aria-label="搜索">搜索</button>
+        </form>
+
+        <!-- 未登录：登录 / 注册 -->
+        <div class="topbar-actions" th:if="${!loggedIn}">
+            <a class="btn btn-ghost btn-sm" th:href="@{/login}">登录</a>
+            <a class="btn btn-primary btn-sm" th:href="@{/register}">注册</a>
+        </div>
+
+        <!-- 已登录：头像 + 姓名 + 角色 + 退出 -->
+        <div class="user-box" th:if="${loggedIn}">
+            <span class="avatar"
+                  th:text="${currentUser.realName == null} ? '用' : ${#strings.substring(currentUser.realName, 0, 1)}">用</span>
+            <span class="user-name" th:text="${currentUser.realName}">张三</span>
+            <span class="user-role" th:classappend="${currentUser.role.cssClass}"
+                  th:text="${currentUser.role.label}">普通用户</span>
+            <form th:action="@{/logout}" method="post" style="margin:0">
+                <button type="submit" class="logout-btn">退出</button>
+            </form>
+        </div>
+    </div>
+</header>
+
+</body>
+</html>

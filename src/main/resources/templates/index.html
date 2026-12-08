@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('首页')}"></head>
+<body>
+<header th:replace="~{fragments/header :: header('home')}"></header>
+
+<section class="hero hero-center">
+    <div class="container">
+        <div class="hero-inner">
+            <span class="hero-tag">校园社团 · 学校审批 · 一站式活动发布与报名</span>
+            <h1>发现感兴趣的社团活动<br>一键报名，还能组队找队友</h1>
+            <div class="hero-actions">
+                <a class="btn btn-primary btn-lg" th:href="@{/activities}">浏览全部活动</a>
+                <a class="btn btn-ghost btn-lg" th:href="@{/teams}">组队招募</a>
+                <a class="btn btn-ghost btn-lg" th:if="${canManage}" th:href="@{/activities/new}">发布新活动</a>
+                <a class="btn btn-ghost btn-lg" th:if="${canApprove}" th:href="@{/approvals}">学校审批</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<main class="container">
+    <div class="stat-row">
+        <div class="stat-card">
+            <div class="stat-value" th:text="${activityCount}">12</div>
+            <div class="stat-label">已发布活动（场）</div>
+        </div>
+        <div class="stat-card accent">
+            <div class="stat-value" th:text="${openCount}">10</div>
+            <div class="stat-label">正在接受报名的活动（场）</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" th:text="${registrationCount}">19</div>
+            <div class="stat-label">累计报名（人次）</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" th:text="${teamCount}">2</div>
+            <div class="stat-label">招募中的队伍（支）</div>
+        </div>
+    </div>
+
+    <div th:replace="~{fragments/flash :: flash}"></div>
+
+    <div th:if="${myRegistrationCount != null}" class="flash flash-success mt-16"
+         style="border-color:#bfd8ea;background:#eef4fa;color:#123A5E">
+        <span>🎫</span>
+        <span>你当前有 <strong th:text="${myRegistrationCount}">0</strong> 条报名记录，
+            <a th:href="@{/my-registrations}">前往「我的报名」查看 →</a>
+        </span>
+    </div>
+
+    <!-- 游客：三步引导放在顶部 -->
+    <section class="section" th:if="${!loggedIn}">
+        <div class="section-head">
+            <div>
+                <h2>三步搞定</h2>
+                <div class="sub">注册 → 挑活动 → 报名 / 组队</div>
+            </div>
+            <a class="btn btn-primary btn-sm" th:href="@{/register}">免费注册</a>
+        </div>
+        <div class="activity-grid">
+            <div class="panel step-card">
+                <div class="panel-body">
+                    <div class="chip">第一步</div>
+                    <h3 class="mt-16">注册并登录</h3>
+                    <p class="small muted mt-8">使用学号注册，注册成功后自动登录；账号角色由平台分配。</p>
+                </div>
+            </div>
+            <div class="panel step-card">
+                <div class="panel-body">
+                    <div class="chip">第二步</div>
+                    <h3 class="mt-16">浏览筛选活动</h3>
+                    <p class="small muted mt-8">按关键词、分类、状态检索，查看剩余名额与活动详情。</p>
+                </div>
+            </div>
+            <div class="panel step-card">
+                <div class="panel-body">
+                    <div class="chip">第三步</div>
+                    <h3 class="mt-16">报名或组队</h3>
+                    <p class="small muted mt-8">在线报名、取消报名；多人活动还能发布招人消息，让同学加入你的队伍。</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 正在报名 -->
+    <section class="section">
+        <div class="section-head">
+            <div>
+                <h2>正在报名</h2>
+                <div class="sub">名额未满、尚未开始，现在报名正合适</div>
+            </div>
+            <a class="btn btn-ghost btn-sm" th:href="@{/activities(status='NOT_STARTED')}">查看全部 →</a>
+        </div>
+        <div class="activity-grid" th:if="${!#lists.isEmpty(ongoingActivities)}">
+            <th:block th:each="item : ${ongoingActivities}">
+                <article th:replace="~{fragments/activity-card :: card(${item})}"></article>
+            </th:block>
+        </div>
+        <div class="panel" th:if="${#lists.isEmpty(ongoingActivities)}">
+            <div class="empty" style="padding:40px 20px">
+                <div class="empty-icon">⏳</div>
+                <h3>暂时没有可报名的活动</h3>
+                <p class="small">过几天再来看看，或先关注「即将开始」的活动。</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 即将开始 -->
+    <section class="section">
+        <div class="section-head">
+            <div>
+                <h2>即将开始的活动</h2>
+                <div class="sub">按开始时间排序，报满即止</div>
+            </div>
+            <a class="btn btn-ghost btn-sm" th:href="@{/activities}">查看全部 →</a>
+        </div>
+        <div class="activity-grid" th:if="${!#lists.isEmpty(hotActivities)}">
+            <th:block th:each="item : ${hotActivities}">
+                <article th:replace="~{fragments/activity-card :: card(${item})}"></article>
+            </th:block>
+        </div>
+        <div class="panel" th:if="${#lists.isEmpty(hotActivities)}">
+            <div class="empty">
+                <div class="empty-icon">📭</div>
+                <h3>暂时没有即将开始的活动</h3>
+                <p class="small">可以先看看往期活动回顾，了解社团都办过什么。</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 往期活动 -->
+    <section class="section">
+        <div class="section-head">
+            <div>
+                <h2>往期活动回顾</h2>
+                <div class="sub">已结束的活动办得怎么样？新同学可以先看看再决定参加哪些社团</div>
+            </div>
+            <a class="btn btn-ghost btn-sm" th:href="@{/activities(status='FINISHED')}">更多往期 →</a>
+        </div>
+        <div class="panel" th:if="${!#lists.isEmpty(pastActivities)}">
+            <div class="table-wrap">
+                <table class="data past-table">
+                    <thead>
+                    <tr>
+                        <th>活动</th>
+                        <th>主办社团</th>
+                        <th>举办时间</th>
+                        <th>报名</th>
+                        <th>浏览</th>
+                        <th class="text-right">查看</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="p : ${pastActivities}">
+                        <td>
+                            <a class="cell-title" th:href="@{/activities/{id}(id=${p.id})}" th:text="${p.title}">活动</a>
+                            <div class="cell-sub" th:text="${p.location}">地点</div>
+                        </td>
+                        <td class="small" th:text="${p.organizer}">主办</td>
+                        <td class="small" th:text="${p.startTimeText}">时间</td>
+                        <td class="small" th:text="|${p.registeredCount} 人|">0 人</td>
+                        <td class="small" th:text="|${p.viewCount} 次|">0 次</td>
+                        <td class="text-right">
+                            <a class="btn btn-ghost btn-sm" th:href="@{/activities/{id}(id=${p.id})}">回顾</a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="panel" th:if="${#lists.isEmpty(pastActivities)}">
+            <div class="empty" style="padding:40px 20px">
+                <div class="empty-icon">🗓</div>
+                <h3>还没有往期活动</h3>
+                <p class="small">活动结束后会自动出现在这里。</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 已登录：三步引导保持在底部，第一步高亮区分 -->
+    <section class="section" th:if="${loggedIn}">
+        <div class="section-head">
+            <div>
+                <h2>三步搞定</h2>
+                <div class="sub">注册 → 挑活动 → 报名 / 组队</div>
+            </div>
+        </div>
+        <div class="activity-grid">
+            <div class="panel step-card step-active">
+                <div class="panel-body">
+                    <div class="chip chip-solid">第一步</div>
+                    <h3 class="mt-16">注册并登录 <span class="step-done">已完成</span></h3>
+                    <p class="small muted mt-8">你已登录，可以直接浏览活动并报名。</p>
+                </div>
+            </div>
+            <div class="panel step-card">
+                <div class="panel-body">
+                    <div class="chip">第二步</div>
+                    <h3 class="mt-16">浏览筛选活动</h3>
+                    <p class="small muted mt-8">按关键词、分类、状态检索，查看剩余名额与活动详情。</p>
+                </div>
+            </div>
+            <div class="panel step-card">
+                <div class="panel-body">
+                    <div class="chip">第三步</div>
+                    <h3 class="mt-16">报名或组队</h3>
+                    <p class="small muted mt-8">在线报名、取消报名；多人活动还能发布招人消息。</p>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('学校审批')}"></head>
+<body>
+<header th:replace="~{fragments/header :: header('approvals')}"></header>
+
+<main class="container">
+    <div th:replace="~{fragments/flash :: flash}"></div>
+
+    <div class="section-head mt-24">
+        <div>
+            <h2>学校审批中心</h2>
+            <div class="sub">
+                社团管理员提交的活动在这里审核：<strong>审批通过</strong>后管理员才能发布上线；
+                驳回需填写原因，便于社团修改后重新提交。
+            </div>
+        </div>
+        <span class="pending-pill" th:text="|待审批 ${#lists.size(pendingList)} 条|">待审批 0 条</span>
+    </div>
+
+    <!-- 待审批 -->
+    <div class="panel mt-24">
+        <div class="panel-head">
+            <h3>待审批活动</h3>
+            <span class="small muted">按提交时间排序</span>
+        </div>
+        <div class="panel-body">
+            <div th:if="${#lists.isEmpty(pendingList)}" class="empty" style="padding:40px 20px">
+                <div class="empty-icon">✅</div>
+                <h3>暂时没有待审批的活动</h3>
+                <p class="small">社团管理员提交申请后会显示在这里。</p>
+            </div>
+
+            <div class="approval-card" th:each="a : ${pendingList}">
+                <div class="approval-head">
+                    <div>
+                        <span class="chip" th:text="${a.category == null} ? '未分类' : ${a.category.label}">分类</span>
+                        <a class="approval-title" th:href="@{/activities/{id}(id=${a.id})}" th:text="${a.title}">活动名称</a>
+                    </div>
+                    <span class="approval-chip ap-pending">待学校审批</span>
+                </div>
+
+                <div class="approval-meta">
+                    <span th:text="|主办：${a.organizer}|">主办</span>
+                    <span th:text="|提交人：${a.applicantName}|">提交人</span>
+                    <span th:text="|时间：${a.startTimeText} → ${a.endTimeText}|">时间</span>
+                    <span th:text="|地点：${a.location}|">地点</span>
+                    <span th:text="|名额：${a.capacity} 人|">名额</span>
+                    <span th:text="|提交于：${#temporals.format(a.submittedAt, 'MM-dd HH:mm')}|">提交时间</span>
+                </div>
+
+                <details class="approval-content">
+                    <summary>展开查看活动简介</summary>
+                    <div class="desc-text desc-scroll"
+                         th:text="${a.description == null or #strings.isEmpty(a.description)} ? '主办方暂未填写活动简介。' : ${a.description}"></div>
+                </details>
+
+                <div class="approval-actions">
+                    <form th:action="@{/approvals/{id}/approve(id=${a.id})}" method="post" class="approval-form">
+                        <input type="text" name="remark" maxlength="255" placeholder="审批意见（选填，例如：内容完整，同意举办）">
+                        <button type="submit" class="btn btn-primary btn-sm">通过审批</button>
+                    </form>
+                    <form th:action="@{/approvals/{id}/reject(id=${a.id})}" method="post" class="approval-form">
+                        <input type="text" name="remark" maxlength="255" required placeholder="驳回原因（必填，例如：时间与校运会冲突）">
+                        <button type="submit" class="btn btn-danger btn-sm">驳回</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 已处理 -->
+    <div class="panel mt-24">
+        <div class="panel-head">
+            <h3>已处理活动</h3>
+            <span class="small muted" th:text="|共 ${#lists.size(processedList)} 条|">共 0 条</span>
+        </div>
+        <div class="table-wrap">
+            <table class="data">
+                <thead>
+                <tr>
+                    <th>活动</th>
+                    <th>审批状态</th>
+                    <th>审批时间</th>
+                    <th>审批意见</th>
+                    <th class="text-right">查看</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="a : ${processedList}">
+                    <td>
+                        <a class="cell-title" th:href="@{/activities/{id}(id=${a.id})}" th:text="${a.title}">活动名称</a>
+                        <div class="cell-sub" th:text="|主办：${a.organizer}|">主办</div>
+                    </td>
+                    <td><span class="approval-chip" th:classappend="${a.approvalStatus.cssClass}"
+                              th:text="${a.approvalStatus.label}">已通过</span></td>
+                    <td class="small"
+                        th:text="${a.approvedAt == null} ? '—' : ${#temporals.format(a.approvedAt, 'yyyy-MM-dd HH:mm')}">时间</td>
+                    <td class="small" th:text="${a.approvalRemark} ?: '—'">意见</td>
+                    <td class="text-right">
+                        <a class="btn btn-ghost btn-sm" th:href="@{/activities/{id}(id=${a.id})}">查看</a>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(processedList)}">
+                    <td colspan="5">
+                        <div class="empty" style="padding:30px">还没有已处理记录</div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

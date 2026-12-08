@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('登录')}"></head>
+<body>
+<header th:replace="~{fragments/header :: header('')}"></header>
+
+<div class="auth-wrap">
+    <div class="auth-card">
+        <h1>欢迎回来</h1>
+        <div class="auth-sub">登录后可以报名活动、发布组队招募；管理员与学校审批员另有专属入口</div>
+
+        <div th:replace="~{fragments/flash :: flash}"></div>
+
+        <form method="post" th:action="@{/login}">
+            <input type="hidden" name="redirect" th:value="${redirect}">
+            <div class="field">
+                <label for="username">账号</label>
+                <input type="text" id="username" name="username" placeholder="请输入登录账号" required
+                       autocomplete="username">
+            </div>
+            <div class="field">
+                <label for="password">密码</label>
+                <input type="password" id="password" name="password" placeholder="请输入密码" required
+                       autocomplete="current-password">
+            </div>
+            <button type="submit" class="btn btn-primary btn-block btn-lg mt-16">登录</button>
+        </form>
+
+        <div class="auth-foot">
+            还没有账号？<a th:href="@{/register}">立即注册</a>
+        </div>
+
+        <div class="auth-tip">
+            <strong>测试账号</strong><br>
+            普通用户：zhangsan / 123456<br>
+            社团管理员：admin / 123456<br>
+            学校审批员：school / 123456
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

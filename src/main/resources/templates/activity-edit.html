@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('活动编辑')}"></head>
+<body>
+<header th:replace="~{fragments/header :: header('manage')}"></header>
+
+<main class="container">
+    <div th:replace="~{fragments/flash :: flash}"></div>
+
+    <div class="section-head mt-24">
+        <div>
+            <h2 th:text="${formMode == 'create'} ? '发布新活动' : '编辑活动'">发布新活动</h2>
+            <div class="sub">
+                带 <span class="req">*</span> 的为必填项；保存后需要提交学校审批，<strong>审批通过后</strong>才能发布上线。
+            </div>
+        </div>
+        <a class="btn btn-ghost btn-sm" th:href="@{/manage/activities}">← 返回活动管理</a>
+    </div>
+
+    <div class="flow-steps">
+        <span class="flow-step done">① 管理员填写活动</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-step">② 提交学校审批</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-step">③ 审批通过后发布上线</span>
+    </div>
+
+    <form class="form-card" method="post" th:object="${activity}"
+          th:action="${formMode == 'create'} ? @{/activities} : @{/activities/{id}(id=${activity.id})}">
+
+        <div th:if="${#fields.hasGlobalErrors()}" class="flash flash-error" style="margin-top:0">
+            <span>✕</span>
+            <div>
+                <div th:each="err : ${#fields.globalErrors()}" th:text="${err}">错误信息</div>
+            </div>
+        </div>
+
+        <div class="form-stack">
+            <!-- 活动名称 -->
+            <div class="field">
+                <label for="title" class="label-required">活动名称 <span class="req">*</span></label>
+                <input type="text" id="title" th:field="*{title}" maxlength="100"
+                       placeholder="例如：程序设计竞赛校内选拔赛"
+                       th:classappend="${#fields.hasErrors('title')} ? 'is-invalid'">
+                <div class="field-error" th:errors="*{title}"></div>
+            </div>
+
+            <!-- 分类 -->
+            <div class="field">
+                <label for="category" class="label-required">活动分类 <span class="req">*</span></label>
+                <select id="category" th:field="*{category}"
+                        th:classappend="${#fields.hasErrors('category')} ? 'is-invalid'">
+                    <option value="">请选择分类</option>
+                    <option th:each="c : ${categories}" th:value="${c}" th:text="${c.label}">学术讲座</option>
+                </select>
+                <div class="field-error" th:errors="*{category}"></div>
+            </div>
+
+            <!-- 主办 -->
+            <div class="field">
+                <label for="organizer" class="label-required">主办社团 / 单位 <span class="req">*</span></label>
+                <input type="text" id="organizer" th:field="*{organizer}" maxlength="60"
+                       placeholder="例如：计算机学院学生会"
+                       th:classappend="${#fields.hasErrors('organizer')} ? 'is-invalid'">
+                <div class="field-error" th:errors="*{organizer}"></div>
+            </div>
+
+            <!-- 地点 -->
+            <div class="field">
+                <label for="location" class="label-required">活动地点 <span class="req">*</span></label>
+                <input type="text" id="location" th:field="*{location}" maxlength="100"
+                       placeholder="例如：实验楼 A301"
+                       th:classappend="${#fields.hasErrors('location')} ? 'is-invalid'">
+                <div class="field-error" th:errors="*{location}"></div>
+            </div>
+
+            <!-- 起止时间：单个控件，点开后先选开始、再选结束 -->
+            <div class="field">
+                <label class="label-required">活动起止时间 <span class="req">*</span></label>
+                <div class="range-field" id="rangeField" tabindex="0" role="button" aria-haspopup="true">
+                    <span class="range-icon">🗓</span>
+                    <span class="range-text" id="rangeText">选择活动开始与结束时间</span>
+                    <span class="range-caret">▾</span>
+                </div>
+                <div class="range-popover" id="rangePopover">
+                    <div class="range-popover-body">
+                        <div class="range-input-row">
+                            <span class="range-input-label">开始</span>
+                            <input type="datetime-local" id="startTime" th:field="*{startTime}"
+                                   th:classappend="${#fields.hasErrors('startTime')} ? 'is-invalid'">
+                        </div>
+                        <div class="range-input-row">
+                            <span class="range-input-label">结束</span>
+                            <input type="datetime-local" id="endTime" th:field="*{endTime}"
+                                   th:classappend="${#fields.hasErrors('endTime')} ? 'is-invalid'">
+                        </div>
+                        <div class="range-input-foot">
+                            <span class="range-duration" id="rangeDuration"></span>
+                            <button type="button" class="btn btn-primary btn-sm" id="rangeDone">确定</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="field-error" th:errors="*{startTime}"></div>
+                <div class="field-error" th:errors="*{endTime}"></div>
+            </div>
+
+            <!-- 人数上限 -->
+            <div class="field">
+                <label for="capacity" class="label-required">人数上限 <span class="req">*</span></label>
+                <input type="number" id="capacity" th:field="*{capacity}" min="1" max="9999" step="1"
+                       th:classappend="${#fields.hasErrors('capacity')} ? 'is-invalid'">
+                <div class="field-error" th:errors="*{capacity}"></div>
+            </div>
+
+            <!-- 状态（选填） -->
+            <div class="field">
+                <label for="status" class="label-optional">活动状态 <span class="optional-tag">选填</span></label>
+                <select id="status" th:field="*{status}"
+                        th:classappend="${#fields.hasErrors('status')} ? 'is-invalid'">
+                    <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label}">报名中</option>
+                </select>
+                <div class="hint">不填时默认「报名中」。只有「报名中 / 进行中」的活动才允许学生报名。</div>
+                <div class="field-error" th:errors="*{status}"></div>
+            </div>
+
+            <!-- 组队招募开关（选填） -->
+            <div class="field">
+                <label class="label-optional">组队招募 <span class="optional-tag">选填</span></label>
+                <label class="switch-row">
+                    <input type="checkbox" th:field="*{allowTeam}">
+                    <span class="switch-text">
+                        开放组队招募：多人活动建议开启。开启后学生可在活动详情页发布<strong>招人队伍消息</strong>，
+                        其他同学可以加入队伍；关闭则该活动不允许组队。
+                    </span>
+                </label>
+            </div>
+
+            <!-- 活动简介：纯文本，选填 -->
+            <div class="field">
+                <label for="description" class="label-optional">活动简介 <span class="optional-tag">选填</span></label>
+                <textarea id="description" th:field="*{description}" rows="8" maxlength="2000"
+                          placeholder="介绍活动内容、流程、注意事项等，可换行。"
+                          th:classappend="${#fields.hasErrors('description')} ? 'is-invalid'"></textarea>
+                <div class="field-error" th:errors="*{description}"></div>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-lg"
+                    th:text="${formMode == 'create'} ? '保存为草稿' : '保存修改'">保存为草稿</button>
+            <a class="btn btn-ghost btn-lg" th:href="@{/manage/activities}">取消</a>
+            <span class="hint" style="align-self:center">保存后请到「活动管理」提交学校审批。</span>
+        </div>
+    </form>
+
+    <!-- 已发布活动：在编辑页也能直接分享 -->
+    <div class="panel mt-24" th:if="${formMode == 'edit' and activity.published}">
+        <div class="panel-head">
+            <h3>分享此活动</h3>
+            <span class="small muted">活动已发布，学生可通过链接直接打开详情页报名</span>
+        </div>
+        <div class="panel-body">
+            <div class="share-row">
+                <input type="text" id="shareLink" class="share-input" readonly
+                       th:attr="data-activity-id=${activity.id}">
+                <button type="button" class="btn btn-ghost btn-sm" onclick="copyShareLink()">复制链接</button>
+            </div>
+            <div class="share-tip" id="shareTip">把链接发到班级群，同学点开就能看到活动详情并报名。</div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+
+<script>
+    (function () {
+        var field = document.getElementById('rangeField');
+        var popover = document.getElementById('rangePopover');
+        var text = document.getElementById('rangeText');
+        var duration = document.getElementById('rangeDuration');
+        var done = document.getElementById('rangeDone');
+        var start = document.getElementById('startTime');
+        var end = document.getElementById('endTime');
+        if (!field || !popover || !start || !end) return;
+
+        function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+        function toLocalValue(date) {
+            return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate())
+                + 'T' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+        }
+
+        function formatDisplay(value) {
+            if (!value) return '';
+            return value.replace('T', ' ');
+        }
+
+        function refresh() {
+            if (!start.value && !end.value) {
+                text.textContent = '选择活动开始与结束时间';
+                text.classList.add('range-text-empty');
+                duration.textContent = '';
+                return;
+            }
+            text.classList.remove('range-text-empty');
+            if (start.value && end.value) {
+                text.textContent = formatDisplay(start.value) + '  →  ' + formatDisplay(end.value);
+                var minutes = Math.round((new Date(end.value) - new Date(start.value)) / 60000);
+                if (minutes > 0) {
+                    var h = Math.floor(minutes / 60);
+                    var m = minutes % 60;
+                    duration.textContent = '时长 ' + (h > 0 ? h + ' 小时 ' : '') + (m > 0 ? m + ' 分钟' : '');
+                } else {
+                    duration.textContent = '结束时间需晚于开始时间';
+                }
+            } else {
+                text.textContent = formatDisplay(start.value || end.value);
+                duration.textContent = '开始与结束时间都要选择';
+            }
+        }
+
+        function open() {
+            popover.classList.add('open');
+            field.classList.add('active');
+            start.focus();
+        }
+
+        function close() {
+            popover.classList.remove('open');
+            field.classList.remove('active');
+            refresh();
+        }
+
+        field.addEventListener('click', function () {
+            if (popover.classList.contains('open')) {
+                close();
+            } else {
+                open();
+            }
+        });
+
+        field.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                open();
+            }
+        });
+
+        if (done) {
+            done.addEventListener('click', close);
+        }
+
+        document.addEventListener('click', function (e) {
+            if (popover.classList.contains('open')
+                && !popover.contains(e.target) && !field.contains(e.target)) {
+                close();
+            }
+        });
+
+        start.addEventListener('change', function () {
+            if (!start.value) {
+                refresh();
+                return;
+            }
+            var s = new Date(start.value);
+            var minimum = new Date(s.getTime() + 2 * 60 * 60 * 1000);
+            end.min = toLocalValue(minimum);
+            if (!end.value || new Date(end.value) <= s) {
+                end.value = toLocalValue(minimum);
+            }
+            refresh();
+        });
+
+        end.addEventListener('change', refresh);
+        refresh();
+    })();
+
+    /* 分享链接：编辑页的分享面板 */
+    (function () {
+        var input = document.getElementById('shareLink');
+        if (!input) {
+            return;
+        }
+        var id = input.getAttribute('data-activity-id');
+        input.value = window.location.origin + '/activities/' + id;
+    })();
+
+    function copyShareLink() {
+        var input = document.getElementById('shareLink');
+        var tip = document.getElementById('shareTip');
+        if (!input) {
+            return;
+        }
+        input.select();
+        input.setSelectionRange(0, 99999);
+        var done = function () {
+            tip.textContent = '链接已复制，粘贴到班级群即可。';
+            tip.classList.add('share-tip-ok');
+            setTimeout(function () { tip.classList.remove('share-tip-ok'); }, 2500);
+        };
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(input.value).then(done, function () {
+                document.execCommand('copy');
+                done();
+            });
+        } else {
+            try { document.execCommand('copy'); done(); } catch (e) {
+                tip.textContent = '复制失败，请手动选中链接复制。';
+            }
+        }
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${activity.title} + ' · 社团活动报名平台'">活动详情</title>
+    <meta name="description" th:content="${activity.shareText}">
+    <meta property="og:type" content="article">
+    <meta property="og:title" th:content="${activity.title}">
+    <meta property="og:description" th:content="${activity.shareText}">
+    <meta property="og:site_name" content="社团活动报名平台">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header th:replace="~{fragments/header :: header('activities')}"></header>
+
+<section class="detail-hero">
+    <div class="container">
+        <div class="crumb">
+            <a th:href="@{/activities}">← 返回活动广场</a>
+            <span class="crumb-sep">·</span>
+            <span th:text="|已有 ${activity.registeredCount} 人报名|">报名记录</span>
+        </div>
+        <div class="flex center gap-12 wrap">
+            <span class="chip chip-ghost" th:text="${activity.category == null} ? '未分类' : ${activity.category.label}">学术讲座</span>
+            <span class="badge" th:classappend="${activity.status.cssClass}" th:text="${activity.status.label}">报名中</span>
+            <span class="approval-chip" th:if="${!activity.published}"
+                  th:classappend="${activity.approvalStatus.cssClass}"
+                  th:text="${activity.approvalStatus.label}">待学校审批</span>
+        </div>
+        <h1 class="mt-16" th:text="${activity.title}">活动名称</h1>
+        <div class="meta-line">
+            <span th:text="|🗓 ${activity.startTimeText} → ${activity.endTimeText}|">时间</span>
+            <span th:text="|⏱ 时长 ${activity.durationText}|">时长</span>
+            <span th:text="|📍 ${activity.location}|">地点</span>
+            <span th:text="|🏛 ${activity.organizer}|">主办方</span>
+            <span>👁 <span id="viewCountText" th:text="${activity.viewCount}">0</span> 次浏览</span>
+            <button type="button" class="hero-share" onclick="copyShareLink()">🔗 复制分享链接</button>
+        </div>
+        <div id="viewTracker" th:attr="data-activity-id=${activity.id}, data-count=${activity.published}" hidden></div>
+    </div>
+</section>
+
+<main class="container">
+    <div th:replace="~{fragments/flash :: flash}"></div>
+
+    <!-- 未发布：审批状态提示 -->
+    <div class="status-banner mt-16" th:if="${!activity.published}">
+        <div class="banner-title">
+            审批状态：
+            <span class="approval-chip" th:classappend="${activity.approvalStatus.cssClass}"
+                  th:text="${activity.approvalStatus.label}">草稿</span>
+            <span class="banner-sub" th:text="${activity.approvalStatus.hint}">提示</span>
+        </div>
+        <div class="banner-remark" th:if="${activity.approvalRemark != null}"
+             th:text="|审批意见：${activity.approvalRemark}|">审批意见</div>
+        <div class="banner-remark" th:if="${activity.approvalRemark == null}">
+            该活动尚未发布，普通用户无法看到，也无法报名。
+        </div>
+        <div class="banner-actions" th:if="${canManage}">
+            <form th:if="${activity.approvalStatus.canSubmit}" th:action="@{/activities/{id}/submit(id=${activity.id})}"
+                  method="post" style="margin:0"
+                  onsubmit="return confirm('提交后学校将开始审批，期间不能修改，确定提交吗？');">
+                <button type="submit" class="btn btn-primary btn-sm">提交学校审批</button>
+            </form>
+            <form th:if="${activity.approvalStatus.canWithdraw}" th:action="@{/activities/{id}/withdraw(id=${activity.id})}"
+                  method="post" style="margin:0">
+                <button type="submit" class="btn btn-ghost btn-sm">撤回审批</button>
+            </form>
+            <form th:if="${activity.approvalStatus.canPublish}" th:action="@{/activities/{id}/publish(id=${activity.id})}"
+                  method="post" style="margin:0">
+                <button type="submit" class="btn btn-primary btn-sm">发布上线</button>
+            </form>
+            <a class="btn btn-ghost btn-sm" th:if="${editAllowed}"
+               th:href="@{/activities/{id}/edit(id=${activity.id})}">编辑活动</a>
+        </div>
+        <div class="banner-actions" th:if="${canApprove and activity.approvalStatus.name() == 'PENDING'}">
+            <a class="btn btn-primary btn-sm" th:href="@{/approvals}">前往审批中心处理</a>
+        </div>
+    </div>
+
+    <div class="detail-layout mt-24">
+        <!-- 左侧主体 -->
+        <div>
+            <div class="panel">
+                <div class="panel-head">
+                    <h3>活动信息</h3>
+                    <div class="flex gap-8" th:if="${canManage}">
+                        <a class="btn btn-ghost btn-sm" th:if="${editAllowed}"
+                           th:href="@{/activities/{id}/edit(id=${activity.id})}">编辑</a>
+                        <form th:if="${deleteAllowed}" th:action="@{/activities/{id}/delete(id=${activity.id})}"
+                              method="post" style="margin:0"
+                              onsubmit="return confirm('确定删除该活动吗？报名记录与组队招募会一并删除，且无法恢复。');">
+                            <button type="submit" class="btn btn-danger btn-sm">删除</button>
+                        </form>
+                    </div>
+                </div>
+                <div class="panel-body">
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <div class="k">活动分类</div>
+                            <div class="v" th:text="${activity.category == null} ? '未分类' : ${activity.category.label}">分类</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="k">主办社团</div>
+                            <div class="v" th:text="${activity.organizer}">主办方</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="k">开始时间</div>
+                            <div class="v" th:text="${activity.startTimeText}">开始</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="k">结束时间</div>
+                            <div class="v" th:text="${activity.endTimeText}">结束</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="k">活动地点</div>
+                            <div class="v" th:text="${activity.location}">地点</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="k">活动时长</div>
+                            <div class="v" th:text="${activity.durationText}">时长</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="k">报名名额</div>
+                            <div class="v" th:text="|${activity.registeredCount} / ${activity.capacity} 人|">0 / 50 人</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="k">提交人</div>
+                            <div class="v" th:text="${activity.applicantName}">提交人</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 活动简介 -->
+            <div class="panel mt-24">
+                <div class="panel-head">
+                    <h3>活动简介</h3>
+                </div>
+                <div class="panel-body">
+                    <p class="desc-text"
+                       th:text="${activity.description == null or #strings.isEmpty(activity.description)} ? '主办方暂未填写活动简介。' : ${activity.description}">简介</p>
+                </div>
+            </div>
+
+            <!-- 报名名单 -->
+            <div class="panel mt-24" th:if="${activity.published}">
+                <div class="panel-head">
+                    <h3>报名名单</h3>
+                    <span class="small muted" th:text="|共 ${#lists.size(registrations)} 人|">共 0 人</span>
+                </div>
+                <div class="table-wrap">
+                    <table class="data">
+                        <thead>
+                        <tr>
+                            <th style="width:60px">序号</th>
+                            <th>报名人</th>
+                            <th>学号</th>
+                            <th>报名时间</th>
+                            <th>备注</th>
+                            <th class="text-right" th:if="${loggedIn}">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="reg, iter : ${registrations}">
+                            <td th:text="${iter.count}">1</td>
+                            <td>
+                                <div class="cell-title" th:text="${reg.user.realName}">姓名</div>
+                                <div class="cell-sub" th:text="|账号 ${reg.user.username}|">账号</div>
+                            </td>
+                            <td th:text="${reg.user.studentNo} ?: '—'">学号</td>
+                            <td th:text="${reg.createdAtText}">时间</td>
+                            <td th:text="${reg.remark} ?: '—'">备注</td>
+                            <td class="text-right" th:if="${loggedIn}">
+                                <form th:if="${currentUser.admin or currentUser.id == reg.user.id}"
+                                      th:action="@{/registrations/{rid}/cancel(rid=${reg.id})}" method="post"
+                                      style="margin:0" onsubmit="return confirm('确定取消该报名吗？');">
+                                    <input type="hidden" name="from" value="activity">
+                                    <button type="submit" class="btn btn-danger btn-sm">取消报名</button>
+                                </form>
+                                <span class="small muted"
+                                      th:if="${!(currentUser.admin or currentUser.id == reg.user.id)}">—</span>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(registrations)}">
+                            <td colspan="6">
+                                <div class="empty" style="padding:36px 10px">
+                                    <div class="empty-icon">🙋</div>
+                                    <h3>还没有人报名</h3>
+                                    <p class="small">成为第一个报名的人吧。</p>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 组队招募 -->
+            <div class="panel mt-24" th:if="${activity.published and activity.allowTeam}">
+                <div class="panel-head">
+                    <h3>组队招募</h3>
+                    <a class="btn btn-primary btn-sm" th:if="${loggedIn}"
+                       th:href="@{/teams/new(activityId=${activity.id})}">+ 发布招人消息</a>
+                </div>
+                <div class="panel-body tight">
+                    <div class="team-list" th:if="${!#lists.isEmpty(teams)}">
+                        <div class="team-item" th:each="t : ${teams}">
+                            <div class="team-main">
+                                <div class="team-head">
+                                    <a class="team-title" th:href="@{/teams/{id}(id=${t.id})}" th:text="${t.title}">招募标题</a>
+                                    <span class="team-status" th:classappend="${t.status.cssClass}"
+                                          th:text="${t.status.label}">招募中</span>
+                                </div>
+                                <div class="team-meta">
+                                    <span th:text="|队长：${t.captain.realName}|">队长</span>
+                                    <span th:text="|队伍 ${t.memberCount}/${t.neededCount} 人|">人数</span>
+                                    <span th:if="${t.contact != null}" th:text="|联系：${t.contact}|">联系</span>
+                                </div>
+                                <p class="team-summary" th:text="${t.summary}"></p>
+                            </div>
+                            <div class="team-actions">
+                                <a class="btn btn-ghost btn-sm" th:href="@{/teams/{id}(id=${t.id})}">查看</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="empty" th:if="${#lists.isEmpty(teams)}" style="padding:34px 20px">
+                        <div class="empty-icon">🤝</div>
+                        <h3>还没有组队招募</h3>
+                        <p class="small">这是一个可以多人参加的活动，发布一条招人消息，让同学来组队吧。</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 讨论区：向平台管理员 / 活动负责人咨询 -->
+            <div class="panel mt-24" id="discussion">
+                <div class="panel-head">
+                    <h3>讨论区</h3>
+                    <span class="small muted" th:text="|${#lists.size(comments)} 条留言 · 官方回复会高亮显示|">0 条留言</span>
+                </div>
+                <div class="panel-body">
+                    <div class="comment-list" th:if="${!#lists.isEmpty(comments)}">
+                        <div class="comment" th:each="c : ${comments}" th:classappend="${c.staff} ? 'comment-staff'">
+                            <div class="comment-avatar"
+                                 th:text="${c.user.realName == null} ? '用' : ${#strings.substring(c.user.realName,0,1)}">用</div>
+                            <div class="comment-main">
+                                <div class="comment-meta">
+                                    <span class="comment-author" th:text="${c.user.realName}">用户</span>
+                                    <span class="comment-role" th:if="${c.staff}" th:text="${c.staffLabel}">官方</span>
+                                    <span class="comment-time" th:text="${c.createdAtText}">时间</span>
+                                </div>
+                                <div class="comment-body" th:text="${c.content}">留言内容</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="empty" th:if="${#lists.isEmpty(comments)}" style="padding:26px 10px">
+                        <div class="empty-icon">💬</div>
+                        <h3>还没有人提问</h3>
+                        <p class="small">对活动有疑问？在下方留言，平台管理员或活动负责人会回复。</p>
+                    </div>
+
+                    <form th:if="${loggedIn}" class="comment-form"
+                          th:action="@{/activities/{id}/comments(id=${activity.id})}" method="post">
+                        <textarea name="content" rows="3" maxlength="500" required
+                                  placeholder="例如：请问需要自带电脑吗？活动可以迟到吗？"></textarea>
+                        <div class="comment-form-foot">
+                            <span class="small muted">以「<span th:text="${currentUser.realName}">我</span>」的身份留言</span>
+                            <button type="submit" class="btn btn-primary btn-sm">发表留言</button>
+                        </div>
+                    </form>
+                    <div th:if="${!loggedIn}" class="small muted">
+                        <a th:href="@{/login(redirect='/activities/' + activity.id)}">登录</a> 后可参与讨论。
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧操作区 -->
+        <aside class="side-panel">
+            <div class="panel">
+                <div class="panel-head">
+                    <h3>报名情况</h3>
+                    <span class="badge" th:classappend="${activity.status.cssClass}" th:text="${activity.status.label}">报名中</span>
+                </div>
+                <div class="panel-body">
+                    <div class="seat-big">
+                        <span th:text="${activity.remainingSeats}">12</span>
+                        <small th:text="|/ ${activity.capacity} 个名额|">/ 50 个名额</small>
+                    </div>
+                    <div class="progress mt-16"
+                         th:classappend="${activity.full ? 'full' : (activity.occupancyPercent >= 80 ? 'warn' : '')}">
+                        <span th:style="|width: ${activity.occupancyPercent}%|"></span>
+                    </div>
+                    <div class="small muted mt-8"
+                         th:text="|已报名 ${activity.registeredCount} 人，占 ${activity.occupancyPercent}%|">已报名</div>
+
+                    <div class="divider"></div>
+
+                    <!-- 已发布：报名相关 -->
+                    <th:block th:if="${activity.published}">
+                        <div th:if="${signedUp}">
+                            <div class="flash flash-success" style="margin:0 0 12px">
+                                <span>✔</span><span>你已成功报名该活动</span>
+                            </div>
+                            <form th:action="@{/registrations/{rid}/cancel(rid=${myRegistration.id})}" method="post"
+                                  style="margin:0" onsubmit="return confirm('确定取消报名吗？取消后名额将释放。');">
+                                <input type="hidden" name="from" value="activity">
+                                <button type="submit" class="btn btn-danger btn-block">取消我的报名</button>
+                            </form>
+                        </div>
+
+                        <div th:if="${!signedUp and !loggedIn}">
+                            <a class="btn btn-primary btn-block btn-lg"
+                               th:href="@{/login(redirect='/activities/' + activity.id)}">登录后报名</a>
+                            <p class="small muted mt-8" style="text-align:center">
+                                还没有账号？<a th:href="@{/register}">立即注册</a>
+                            </p>
+                        </div>
+
+                        <div th:if="${!signedUp and loggedIn}">
+                            <form th:if="${activity.signupAvailable}"
+                                  th:action="@{/activities/{id}/signup(id=${activity.id})}" method="post">
+                                <div class="field mb-16">
+                                    <label for="remark">报名备注（选填）</label>
+                                    <input type="text" id="remark" name="remark" maxlength="255"
+                                           placeholder="例如：有相关活动经验">
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-block btn-lg">立即报名</button>
+                            </form>
+                            <button th:if="${!activity.status.signupOpen}" type="button"
+                                    class="btn btn-ghost btn-block btn-lg" disabled>当前状态不可报名</button>
+                            <button th:if="${activity.status.signupOpen and activity.full}" type="button"
+                                    class="btn btn-ghost btn-block btn-lg" disabled>名额已满，报名已关闭</button>
+                        </div>
+                    </th:block>
+
+                    <!-- 未发布：说明 -->
+                    <div th:if="${!activity.published}" class="small muted">
+                        该活动尚未发布，暂不接受报名。管理员提交学校审批并通过后即可发布上线。
+                    </div>
+
+                    <div class="divider"></div>
+                    <a class="btn btn-ghost btn-block" th:href="@{/teams}">去看组队招募</a>
+                </div>
+            </div>
+
+            <!-- 期待 -->
+            <div class="panel mt-24">
+                <div class="panel-head">
+                    <h3>期待这个活动</h3>
+                    <span class="small muted">不用报名也能表达期待</span>
+                </div>
+                <div class="panel-body">
+                    <div class="wish-row">
+                        <span class="wish-fire" th:classappend="${'heat-' + activity.heatLevel}">🔥</span>
+                        <span class="wish-text">已有 <strong th:text="${activity.wishCount}">0</strong> 人期待</span>
+                    </div>
+                    <form th:if="${activity.published}" th:action="@{/activities/{id}/wish(id=${activity.id})}"
+                          method="post" style="margin:12px 0 0">
+                        <button type="submit" class="btn wish-btn btn-block"
+                                th:classappend="${wished} ? 'wished'"
+                                th:text="${wished} ? '已期待 · 点击取消' : '期待一下（i 人友好，不用报名）'">期待一下</button>
+                    </form>
+                    <p class="small muted mt-8">期待数会计入活动热度，热度越高越容易被同学发现。</p>
+                </div>
+            </div>
+
+            <!-- 分享 -->
+            <div class="panel mt-24">
+                <div class="panel-head"><h3>分享活动</h3></div>
+                <div class="panel-body">
+                    <div class="share-row">
+                        <input type="text" id="shareLink" class="share-input" readonly value="">
+                        <button type="button" class="btn btn-ghost btn-sm" onclick="copyShareLink()">复制</button>
+                    </div>
+                    <div class="share-actions">
+                        <button type="button" class="btn btn-primary btn-block" onclick="nativeShare()">分享给同学</button>
+                    </div>
+                    <div class="share-tip" id="shareTip">复制链接发给同学 / 班级群，即可一起报名。</div>
+                </div>
+            </div>
+        </aside>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+
+<script>
+    (function () {
+        var input = document.getElementById('shareLink');
+        if (input) {
+            input.value = window.location.href;
+        }
+    })();
+
+    function copyShareLink() {
+        var input = document.getElementById('shareLink');
+        var tip = document.getElementById('shareTip');
+        if (!input) return;
+        input.select();
+        input.setSelectionRange(0, 99999);
+        var done = function () {
+            tip.textContent = '链接已复制，去粘贴给同学吧。';
+            tip.classList.add('share-tip-ok');
+            setTimeout(function () { tip.classList.remove('share-tip-ok'); }, 2500);
+        };
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(input.value).then(done, function () {
+                document.execCommand('copy');
+                done();
+            });
+        } else {
+            try { document.execCommand('copy'); done(); } catch (e) {
+                tip.textContent = '复制失败，请手动选中链接复制。';
+            }
+        }
+    }
+
+    function nativeShare() {
+        var url = window.location.href;
+        var title = document.title;
+        if (navigator.share) {
+            navigator.share({ title: title, url: url }).catch(function () { });
+        } else {
+            copyShareLink();
+        }
+    }
+
+    /* 浏览计数：停留满 5 秒计一次（已发布活动才统计） */
+    (function () {
+        var tracker = document.getElementById('viewTracker');
+        if (!tracker || tracker.dataset.count !== 'true') {
+            return;
+        }
+        var id = tracker.dataset.activityId;
+        window.setTimeout(function () {
+            fetch('/api/activities/' + id + '/view', { method: 'POST' })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    var el = document.getElementById('viewCountText');
+                    if (el && data && data.views != null) {
+                        el.textContent = data.views;
+                    }
+                })
+                .catch(function () { });
+        }, 5000);
+    })();
+</script>
+</body>
+</html>

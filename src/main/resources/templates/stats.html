@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('数据看板')}"></head>
+<body>
+<header th:replace="~{fragments/header :: header('stats')}"></header>
+
+<main class="container">
+    <div th:replace="~{fragments/flash :: flash}"></div>
+
+    <div class="section-head mt-24">
+        <div>
+            <h2>数据看板</h2>
+            <div class="sub">只统计「已发布」的活动，草稿与待审批数据不计入（每次刷新即查询数据库）</div>
+        </div>
+        <a class="btn btn-ghost btn-sm" th:href="@{/activities}">← 返回活动广场</a>
+    </div>
+
+    <div class="stat-row" style="margin-top:0">
+        <div class="stat-card">
+            <div class="stat-value" th:text="${stats.activityCount}">12</div>
+            <div class="stat-label">已发布活动</div>
+        </div>
+        <div class="stat-card accent">
+            <div class="stat-value" th:text="${stats.openActivityCount}">10</div>
+            <div class="stat-label">可报名 / 进行中</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" th:text="${stats.registrationCount}">19</div>
+            <div class="stat-label">报名总人次</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" th:text="${stats.averageRegistrations}">1.6</div>
+            <div class="stat-label">平均每场报名</div>
+        </div>
+    </div>
+
+    <div class="stat-row mt-16">
+        <div class="stat-card">
+            <div class="stat-value" th:text="${stats.userCount}">5</div>
+            <div class="stat-label">注册用户</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" th:text="${stats.openTeamCount}">0</div>
+            <div class="stat-label">招募中的队伍</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" th:text="${stats.pendingApprovalCount}">0</div>
+            <div class="stat-label">待学校审批</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" th:text="${stats.categoryStats.size()}">6</div>
+            <div class="stat-label">活动分类数</div>
+        </div>
+    </div>
+
+    <div class="detail-layout mt-24">
+        <div>
+            <div class="panel">
+                <div class="panel-head">
+                    <h3>活动分类分布</h3>
+                    <span class="small muted">仅已发布活动</span>
+                </div>
+                <div class="panel-body">
+                    <div th:if="${#lists.isEmpty(stats.categoryStats)}" class="empty" style="padding:30px">
+                        暂无数据
+                    </div>
+                    <div class="bar-row" th:each="c : ${stats.categoryStats}">
+                        <span class="label" th:text="${c.label}">学术讲座</span>
+                        <div class="bar"><span th:style="|width: ${c.percent}%|"></span></div>
+                        <span class="num" th:text="|${c.count} 场|">3 场</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel mt-24">
+                <div class="panel-head">
+                    <h3>最近报名动态</h3>
+                    <span class="small muted">最新 8 条</span>
+                </div>
+                <div class="table-wrap">
+                    <table class="data">
+                        <thead>
+                        <tr>
+                            <th>报名人</th>
+                            <th>活动</th>
+                            <th>报名时间</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="reg : ${stats.recentRegistrations}">
+                            <td>
+                                <div class="cell-title" th:text="${reg.user.realName}">姓名</div>
+                                <div class="cell-sub" th:text="${reg.user.studentNo} ?: '—'">学号</div>
+                            </td>
+                            <td>
+                                <a th:href="@{/activities/{id}(id=${reg.activity.id})}"
+                                   th:text="${reg.activity.title}">活动</a>
+                            </td>
+                            <td class="small" th:text="${reg.createdAtText}">时间</td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(stats.recentRegistrations)}">
+                            <td colspan="3">
+                                <div class="empty" style="padding:30px">暂无报名记录</div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <aside class="side-panel">
+            <div class="panel">
+                <div class="panel-head"><h3>报名热度排行</h3></div>
+                <div class="panel-body">
+                    <div th:if="${#lists.isEmpty(stats.topActivities)}" class="empty" style="padding:20px">
+                        暂无数据
+                    </div>
+                    <ol class="rank-list">
+                        <li class="rank-item" th:each="t, iter : ${stats.topActivities}">
+                            <span class="rank-no" th:text="${iter.count}">1</span>
+                            <div class="rank-body">
+                                <div class="rank-title">
+                                    <a th:href="@{/activities/{id}(id=${t.activityId})}" th:text="${t.title}">活动</a>
+                                    <span class="count" th:text="|${t.registrations}/${t.capacity} 人|">10/60</span>
+                                </div>
+                                <div class="progress"
+                                     th:classappend="${t.percent >= 100 ? 'full' : (t.percent >= 80 ? 'warn' : '')}">
+                                    <span th:style="|width: ${t.percent}%|"></span>
+                                </div>
+                                <div class="small muted mt-8"
+                                     th:text="|${t.categoryLabel} · ${t.organizer}|">分类</div>
+                            </div>
+                        </li>
+                    </ol>
+                </div>
+            </div>
+        </aside>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

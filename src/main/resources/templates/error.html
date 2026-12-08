@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('出错了')}"></head>
+<body>
+<header th:replace="~{fragments/header :: header('')}"></header>
+
+<main class="container">
+    <div class="panel" style="margin-top:40px">
+        <div class="empty" style="padding:70px 20px">
+            <div class="empty-icon">⚠️</div>
+            <h3 th:text="|操作未能完成（${status}）|">操作未能完成</h3>
+            <p class="small mt-8" th:text="${message}">错误信息</p>
+            <p class="small muted mt-16" th:if="${path != null}" th:text="|请求地址：${path}|"></p>
+            <div class="mt-24 flex gap-8" style="justify-content:center">
+                <a class="btn btn-primary btn-sm" th:href="@{/activities}">返回活动广场</a>
+                <a class="btn btn-ghost btn-sm" th:href="@{/}">回到首页</a>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

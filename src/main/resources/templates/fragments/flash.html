@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- 操作提示（由 Controller 通过 Flash 属性传入） -->
+<div th:fragment="flash">
+    <div class="flash flash-success" th:if="${successMessage}">
+        <span>✔</span>
+        <span th:text="${successMessage}">操作成功</span>
+    </div>
+    <div class="flash flash-error" th:if="${errorMessage}">
+        <span>✕</span>
+        <span th:text="${errorMessage}">操作失败</span>
+    </div>
+</div>
+
+</body>
+</html>

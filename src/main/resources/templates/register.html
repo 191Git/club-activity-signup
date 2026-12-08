@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('注册')}"></head>
+<body>
+<header th:replace="~{fragments/header :: header('')}"></header>
+
+<div class="auth-wrap">
+    <div class="auth-card">
+        <h1>注册新账号</h1>
+        <div class="auth-sub">填写基本信息即可加入社团活动报名平台</div>
+
+        <div class="auth-tip" style="margin-bottom:18px">
+            注册后的角色为<strong>普通用户</strong>：可浏览活动、报名、发布组队招募。
+            社团管理员与学校审批员账号由学校统一分配。
+        </div>
+
+        <div th:replace="~{fragments/flash :: flash}"></div>
+
+        <form method="post" th:action="@{/register}" th:object="${user}">
+            <div th:if="${#fields.hasGlobalErrors()}" class="flash flash-error" style="margin-top:0">
+                <span>✕</span>
+                <div>
+                    <div th:each="err : ${#fields.globalErrors()}" th:text="${err}">错误</div>
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="username">登录账号 *</label>
+                <input type="text" id="username" th:field="*{username}" placeholder="3-20 个字符，登录时使用"
+                       th:classappend="${#fields.hasErrors('username')} ? 'is-invalid'">
+                <div class="field-error" th:errors="*{username}"></div>
+            </div>
+
+            <div class="field">
+                <label for="password">密码 *</label>
+                <input type="password" id="password" th:field="*{password}" placeholder="6-30 个字符"
+                       th:classappend="${#fields.hasErrors('password')} ? 'is-invalid'">
+                <div class="field-error" th:errors="*{password}"></div>
+            </div>
+
+            <div class="field">
+                <label for="realName">真实姓名 *</label>
+                <input type="text" id="realName" th:field="*{realName}" placeholder="用于报名名单展示"
+                       th:classappend="${#fields.hasErrors('realName')} ? 'is-invalid'">
+                <div class="field-error" th:errors="*{realName}"></div>
+            </div>
+
+            <div class="field">
+                <label for="studentNo">学号</label>
+                <input type="text" id="studentNo" th:field="*{studentNo}" placeholder="例如：2023010105"
+                       th:classappend="${#fields.hasErrors('studentNo')} ? 'is-invalid'">
+                <div class="field-error" th:errors="*{studentNo}"></div>
+            </div>
+
+            <div class="field">
+                <label for="phone">联系电话</label>
+                <input type="tel" id="phone" th:field="*{phone}" placeholder="选填"
+                       th:classappend="${#fields.hasErrors('phone')} ? 'is-invalid'">
+                <div class="field-error" th:errors="*{phone}"></div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block btn-lg mt-16">注册并登录</button>
+        </form>
+
+        <div class="auth-foot">
+            已有账号？<a th:href="@{/login}">直接登录</a>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

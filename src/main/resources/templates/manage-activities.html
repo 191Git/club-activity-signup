@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('活动管理')}"></head>
+<body>
+<header th:replace="~{fragments/header :: header('manage')}"></header>
+
+<main class="container">
+    <div th:replace="~{fragments/flash :: flash}"></div>
+
+    <div class="section-head mt-24">
+        <div>
+            <h2>活动管理</h2>
+            <div class="sub">
+                社团管理员在这里管理活动全生命周期：草稿 → 提交审批 → 审批通过 → 发布上线。
+                <span class="pending-pill" th:if="${pendingCount > 0}" th:text="|待审批 ${pendingCount} 条|">待审批</span>
+            </div>
+        </div>
+        <div class="flex gap-8">
+            <a class="btn btn-ghost btn-sm" th:href="@{/approvals}" th:if="${canApprove}">审批中心</a>
+            <a class="btn btn-primary btn-sm" th:href="@{/activities/new}">+ 发布新活动</a>
+        </div>
+    </div>
+
+    <form class="filter-bar" method="get" th:action="@{/manage/activities}">
+        <div class="field grow">
+            <label for="keyword">关键词</label>
+            <input type="text" id="keyword" name="keyword" th:value="${keyword}" placeholder="活动名称 / 主办方 / 地点">
+        </div>
+        <div class="field">
+            <label for="status">活动状态</label>
+            <select id="status" name="status">
+                <option value="">全部状态</option>
+                <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label}"
+                        th:selected="${status != null and s == status}">报名中</option>
+            </select>
+        </div>
+        <div class="field" style="flex-direction:row;gap:8px">
+            <button type="submit" class="btn btn-primary">查询</button>
+            <a class="btn btn-ghost" th:href="@{/manage/activities}">重置</a>
+        </div>
+    </form>
+
+    <div class="panel mt-24">
+        <div class="table-wrap">
+            <table class="data">
+                <thead>
+                <tr>
+                    <th>活动</th>
+                    <th>分类</th>
+                    <th>活动时间</th>
+                    <th>报名</th>
+                    <th>审批 / 发布状态</th>
+                    <th class="text-right">操作</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="a : ${activities}">
+                    <td>
+                        <a class="cell-title" th:href="@{/activities/{id}(id=${a.id})}" th:text="${a.title}">活动名称</a>
+                        <div class="cell-sub" th:text="|提交人：${a.applicantName}|">提交人</div>
+                    </td>
+                    <td><span class="chip" th:text="${a.category == null} ? '未分类' : ${a.category.label}">分类</span></td>
+                    <td class="small" th:text="${a.startTimeText}">时间</td>
+                    <td class="small" th:text="|${a.registeredCount} / ${a.capacity}|">报名</td>
+                    <td>
+                        <span class="approval-chip" th:classappend="${a.approvalStatus.cssClass}"
+                              th:text="${a.approvalStatus.label}">草稿</span>
+                        <span class="badge ml-8" th:classappend="${a.status.cssClass}" th:text="${a.status.label}">报名中</span>
+                    </td>
+                    <td class="text-right">
+                        <div class="row-actions">
+                            <a class="btn btn-ghost btn-sm" th:href="@{/activities/{id}(id=${a.id})}">查看</a>
+                            <a class="btn btn-ghost btn-sm" th:if="${a.approvalStatus.editable}"
+                               th:href="@{/activities/{id}/edit(id=${a.id})}">编辑</a>
+
+                            <form th:if="${a.approvalStatus.canSubmit}" th:action="@{/activities/{id}/submit(id=${a.id})}"
+                                  method="post" style="margin:0"
+                                  onsubmit="return confirm('提交后学校将开始审批，期间无法修改，确定提交吗？');">
+                                <button type="submit" class="btn btn-primary btn-sm">提交审批</button>
+                            </form>
+                            <form th:if="${a.approvalStatus.canWithdraw}" th:action="@{/activities/{id}/withdraw(id=${a.id})}"
+                                  method="post" style="margin:0">
+                                <button type="submit" class="btn btn-ghost btn-sm">撤回</button>
+                            </form>
+                            <form th:if="${a.approvalStatus.canPublish}" th:action="@{/activities/{id}/publish(id=${a.id})}"
+                                  method="post" style="margin:0">
+                                <button type="submit" class="btn btn-primary btn-sm">发布</button>
+                            </form>
+                            <form th:if="${a.approvalStatus.name() != 'PENDING'}"
+                                  th:action="@{/activities/{id}/delete(id=${a.id})}" method="post" style="margin:0"
+                                  onsubmit="return confirm('确定删除该活动吗？报名记录与组队招募会一并删除，且无法恢复。');">
+                                <button type="submit" class="btn btn-danger btn-sm">删除</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(activities)}">
+                    <td colspan="6">
+                        <div class="empty">
+                            <div class="empty-icon">🗂</div>
+                            <h3>还没有活动</h3>
+                            <p class="small">点击右上角「发布新活动」创建第一个活动。</p>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="pagination" th:if="${page.totalPages > 1}">
+        <a class="page-link" th:classappend="${page.first} ? 'disabled'"
+           th:href="@{/manage/activities(keyword=${keyword}, status=${status}, page=${page.number - 1})}">上一页</a>
+        <th:block th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}">
+            <a class="page-link" th:classappend="${i == page.number} ? 'active'"
+               th:href="@{/manage/activities(keyword=${keyword}, status=${status}, page=${i})}"
+               th:text="${i + 1}">1</a>
+        </th:block>
+        <a class="page-link" th:classappend="${page.last} ? 'disabled'"
+           th:href="@{/manage/activities(keyword=${keyword}, status=${status}, page=${page.number + 1})}">下一页</a>
+        <span class="page-info" th:text="|第 ${page.number + 1} / ${page.totalPages} 页|">第 1 页</span>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

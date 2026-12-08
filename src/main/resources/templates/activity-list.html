@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('活动广场')}"></head>
+<body>
+<header th:replace="~{fragments/header :: header('activities')}"></header>
+
+<main class="container">
+    <div th:replace="~{fragments/flash :: flash}"></div>
+
+    <div class="section-head mt-24">
+        <div>
+            <h2>活动广场</h2>
+            <div class="sub">
+                共 <strong th:text="${page.totalElements}">0</strong> 场活动
+                <span th:if="${keyword != null or category != null or status != null}">（已应用筛选条件）</span>
+            </div>
+        </div>
+        <div class="flex gap-8">
+            <a class="btn btn-ghost btn-sm" th:href="@{/teams}">组队招募</a>
+            <a class="btn btn-ghost btn-sm" th:href="@{/stats}">数据看板</a>
+            <a class="btn btn-primary btn-sm" th:if="${canManage}" th:href="@{/activities/new}">+ 发布活动</a>
+        </div>
+    </div>
+
+    <!-- 条件查询 -->
+    <form class="filter-bar" method="get" th:action="@{/activities}">
+        <div class="field grow">
+            <label for="keyword">关键词</label>
+            <input type="text" id="keyword" name="keyword" th:value="${keyword}"
+                   placeholder="活动名称 / 主办方 / 地点">
+        </div>
+        <div class="field">
+            <label for="category">活动分类</label>
+            <select id="category" name="category">
+                <option value="">全部分类</option>
+                <option th:each="c : ${categories}" th:value="${c}" th:text="${c.label}"
+                        th:selected="${category != null and c == category}">学术讲座</option>
+            </select>
+        </div>
+        <div class="field">
+            <label for="status">活动状态</label>
+            <select id="status" name="status">
+                <option value="">全部状态</option>
+                <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label}"
+                        th:selected="${status != null and s == status}">报名中</option>
+            </select>
+        </div>
+        <div class="field" style="flex-direction:row;gap:8px">
+            <button type="submit" class="btn btn-primary">查询</button>
+            <a class="btn btn-ghost" th:href="@{/activities}">重置</a>
+        </div>
+    </form>
+
+    <!-- 活动列表 -->
+    <div class="activity-grid mt-24" th:if="${!#lists.isEmpty(activities)}">
+        <th:block th:each="item : ${activities}">
+            <article th:replace="~{fragments/activity-card :: card(${item})}"></article>
+        </th:block>
+    </div>
+
+    <div class="panel mt-24" th:if="${#lists.isEmpty(activities)}">
+        <div class="empty">
+            <div class="empty-icon">🔍</div>
+            <h3>没有符合条件的活动</h3>
+            <p class="small">试试更换关键词或清空筛选条件。</p>
+            <div class="mt-16">
+                <a class="btn btn-ghost btn-sm" th:href="@{/activities}">清空筛选条件</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 分页 -->
+    <div class="pagination" th:if="${page.totalPages > 1}">
+        <a class="page-link" th:classappend="${page.first} ? 'disabled'"
+           th:href="@{/activities(keyword=${keyword}, category=${category}, status=${status}, page=0)}">«</a>
+        <a class="page-link" th:classappend="${page.first} ? 'disabled'"
+           th:href="@{/activities(keyword=${keyword}, category=${category}, status=${status}, page=${page.number - 1})}">上一页</a>
+        <th:block th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}">
+            <a class="page-link" th:classappend="${i == page.number} ? 'active'"
+               th:href="@{/activities(keyword=${keyword}, category=${category}, status=${status}, page=${i})}"
+               th:text="${i + 1}">1</a>
+        </th:block>
+        <a class="page-link" th:classappend="${page.last} ? 'disabled'"
+           th:href="@{/activities(keyword=${keyword}, category=${category}, status=${status}, page=${page.number + 1})}">下一页</a>
+        <a class="page-link" th:classappend="${page.last} ? 'disabled'"
+           th:href="@{/activities(keyword=${keyword}, category=${category}, status=${status}, page=${page.totalPages - 1})}">»</a>
+        <span class="page-info" th:text="|第 ${page.number + 1} / ${page.totalPages} 页|">第 1 / 2 页</span>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>
