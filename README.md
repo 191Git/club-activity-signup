@@ -1,4 +1,4 @@
-# 社团活动报名平台（JavaEE 企业级开发 · 期中考核项目）
+# 社团活动报名平台（JavaEE 企业级开发 · 期末考查项目）
 
 面向在校学生、社团管理员与学校三方的一站式活动平台：
 
@@ -12,12 +12,13 @@
 
 | 项目 | 版本 / 说明 |
 | --- | --- |
-| Spring Boot | 4.1.1 |
+| Spring Boot | 4.1.1（4.x 系列；试卷/手册中的 4.1.11 为笔误，中央仓库无此版本） |
 | Java | 21 |
 | 数据库 | MySQL 8.0.40 |
 | 构建 | Maven 3.9.16（工程内带 `mvnw`） |
 | 持久层 | Spring Data JPA + Hibernate 7 |
-| 模板引擎 | Thymeleaf |
+| 前端（目标） | Vue 3 + Vite + Element Plus + Pinia + Vue Router（P3 起接入，当前在建） |
+| 前端（历史） | Thymeleaf 页面已归档到 `legacy/`，只作迁移轨迹保留，不参与构建 |
 
 ## 二、角色与权限矩阵
 
@@ -56,52 +57,34 @@
 
 ```
 club-activity-signup/
-├── pom.xml
-├── mvnw / mvnw.cmd / .mvn/                 Maven Wrapper
-├── README.md
+├── README.md                    项目门面（本文件）
+├── RULES.md                     写给 AI 的项目家规（技术栈 / 分层 / 安全红线）
+├── AGENTS.md                    AI 工具桥接：先读 RULES.md
+├── CHANGELOG.md                 版本更新记录
+├── .env.example                 环境变量模板（不含真实密码）
+├── .gitignore                   构建产物 / 密钥 / 备份过滤
+├── scripts/
+│   └── start-local.ps1          读取 .env 后启动后端
+├── backend/                     后端（Spring Boot 4.1.1 + Java 21 + Maven）
+│   ├── pom.xml  mvnw  mvnw.cmd  .mvn/
+│   └── src/
+│       ├── main/java/com/example/clubactivitysignup/
+│       │   ├── common/          Result、Permissions
+│       │   ├── config/          WebConfig、LoginInterceptor、CurrentUserAdvice、GlobalExceptionHandler
+│       │   ├── controller/      页面控制器与 JSON 接口（P2 起改造为 REST）
+│       │   ├── dto/  entity/  repository/  service/
+│       │   └── ClubSignupApplication.java
+│       ├── main/resources/application.yml
+│       └── test/java/...        ActivityTest（7 个单元测试）
+├── frontend/                    前端（Vue 3 + Vite，P3 起落地）
+│   └── README.md                占位说明
 ├── sql/
-│   ├── club_signup.sql                     全新安装：建库 + 建表 + 测试数据（v2）
-│   ├── migration_v2_permission_approval_team.sql   增量迁移：给旧库加权限/审批/组队
-│   ├── club_signup_dump.sql                当前库的全量备份
-│   └── club_signup_before_v2_backup.sql    改造前的备份（回滚用）
-└── src/
-    ├── main/
-    │   ├── java/com/example/clubactivitysignup/
-    │   │   ├── ClubSignupApplication.java
-    │   │   ├── common/
-    │   │   │   ├── Permissions.java         权限矩阵（唯一判定入口）
-    │   │   │   └── Result.java              统一 JSON 响应
-    │   │   ├── controller/
-    │   │   │   ├── HomeController.java
-    │   │   │   ├── ActivityPageController.java   列表 / 详情 / 表单页 / 活动管理页
-    │   │   │   ├── ActivityController.java       新建 / 修改 / 删除 / 提交 / 撤回 / 发布
-    │   │   │   ├── ApprovalController.java       学校审批中心
-    │   │   │   ├── TeamController.java           组队招募
-    │   │   │   ├── RegistrationController.java   报名 / 取消 / 我的报名
-    │   │   │   ├── SearchController.java
-    │   │   │   ├── StatsController.java / DataController.java
-    │   │   │   ├── UserController.java           登录 / 注册 / 退出
-    │   │   │   ├── ActivityApiController.java    已发布活动 JSON
-    │   │   │   └── UserApiController.java        用户 JSON（脱敏）
-    │   │   ├── entity/
-    │   │   │   ├── User.java  Activity.java  Registration.java
-    │   │   │   ├── TeamRecruit.java  TeamMember.java
-    │   │   │   └── UserRole.java  ApprovalStatus.java  ActivityStatus.java
-    │   │   │       ActivityCategory.java  TeamStatus.java
-    │   │   ├── repository/                    Activity / Registration / User / TeamRecruit / TeamMember
-    │   │   ├── service/                       Activity / Registration / Team / User / Stats / BusinessException
-    │   │   ├── dto/                           StatsOverview / CategoryStat / TopActivity
-    │   │   └── config/                        WebConfig / LoginInterceptor / CurrentUserAdvice / GlobalExceptionHandler
-    │   └── resources/
-    │       ├── application.yml
-    │       ├── static/css/style.css
-    │       └── templates/
-    │           ├── index.html  activity-list.html  activity-detail.html  activity-edit.html
-    │           ├── manage-activities.html  approvals.html
-    │           ├── teams.html  team-edit.html  team-detail.html
-    │           ├── my-registrations.html  stats.html  login.html  register.html  error.html
-    │           └── fragments/  header.html  footer.html  flash.html  activity-card.html
-    └── test/java/com/example/clubactivitysignup/entity/ActivityTest.java   7 个单元测试
+│   ├── schema.sql               全新安装：建库 + 7 张核心表 + 演示数据
+│   ├── migrations/              v2 权限/审批/组队、v4 浏览/期待/讨论
+│   └── backups/                 本地数据库备份（已被 .gitignore 忽略）
+├── docs/                        设计文档（00-全景图、09-目录说明，其余随课程补充）
+└── legacy/
+    └── thymeleaf-pages/         历史单体前端（templates + static），不参与构建
 ```
 
 ## 五、数据库
@@ -122,14 +105,14 @@ club-activity-signup/
 
 ```powershell
 & "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -u<你的数据库账号> -p --default-character-set=utf8mb4 `
-    -e "source sql/club_signup.sql"
+    -e "source sql/schema.sql"
 ```
 
 **旧库升级**（保留已有数据）：
 
 ```powershell
 & "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -u<你的数据库账号> -p --default-character-set=utf8mb4 `
-    -e "source sql/migration_v2_permission_approval_team.sql"
+    -e "source sql/migrations/migration_v2_permission_approval_team.sql"
 ```
 
 （`-p` 后不直接写密码，执行时交互输入，避免密码留在命令行历史中。）
@@ -139,23 +122,52 @@ club-activity-signup/
 
 互动相关结构：`activity.view_count`（浏览数）、`activity_wish`（期待，联合唯一防重复）、
 `activity_comment`（讨论区，staff 标记官方/负责人回复）。旧库升级执行
-`sql/migration_v4_interaction.sql`（可重复执行）。
+`sql/migrations/migration_v4_interaction.sql`（可重复执行）。
 
 ## 六、启动与测试账号
 
+### 1. 准备数据库（MySQL 8）
+
 ```powershell
-cd D:\deepseek\club-activity-signup
-mvn spring-boot:run                 # 或 IDEA 里运行 ClubSignupApplication
+& "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -u<你的数据库账号> -p --default-character-set=utf8mb4 `
+    -e "source sql/schema.sql"
 ```
 
-访问 <http://localhost:8080/>
+### 2. 配置密钥（不要把密码写进代码）
+
+```powershell
+Copy-Item .env.example .env
+# 编辑 .env，把 DB_PASSWORD 改成你本机的 MySQL 密码；.env 已被 .gitignore 忽略
+```
+
+### 3. 启动后端（8080）
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/start-local.ps1
+# 或在 IDEA 中运行 ClubSignupApplication，并在 Run Configuration 里设置环境变量 DB_PASSWORD
+```
+
+启动后访问 <http://localhost:8080/>（当前仍为历史 Thymeleaf 页面；P2/P3 完成 REST + Vue 后改由
+<http://localhost:5173/> 访问）。
+
+### 4. 启动前端（5173，P3 完成后可用）
+
+```powershell
+cd frontend
+npm.cmd install
+npm.cmd run dev
+```
+
+### 5. 默认测试账号（仅开发环境）
 
 | 账号 | 密码 | 角色 | 可做的操作 |
 | --- | --- | --- | --- |
-| zhangsan | 123456 | 普通用户 | 浏览、报名、组队、分享 |
-| lisi / wangwu / zhaoliu | 123456 | 普通用户 | 同上 |
-| admin | 123456 | 社团管理员 | 活动全生命周期 + 审批流转 |
-| school | 123456 | 学校审批员 | 审批中心：通过 / 驳回 |
+| zhangsan | Test@1234 | 普通用户 | 浏览、报名、组队、期待、讨论、分享 |
+| lisi / wangwu / zhaoliu | Test@1234 | 普通用户 | 验证多人报名与组队 |
+| admin | Test@1234 | 社团管理员 | 活动全生命周期 + 提交审批 + 发布 |
+| school | Test@1234 | 学校审批员 | 审批中心：通过 / 驳回 |
+
+> 密码统一为 `Test@1234`，与 `sql/schema.sql` 中的初始数据一致；生产环境必须改为加密存储。
 
 ## 七、页面路由
 
@@ -195,6 +207,10 @@ mvn spring-boot:run                 # 或 IDEA 里运行 ClubSignupApplication
 
 **基础要求**
 
+> 架构迁移中：后端业务逻辑（审批 / 报名 / 组队 / 讨论 / 看板）已完成并可运行；
+> 前端正按考核要求从 Thymeleaf 迁移到 Vue 3 + Element Plus（P3 起）。
+
+
 - 活动完整 CRUD（新增 / 查询 / 修改 / 删除），页面操作真实读写 MySQL
 - 分层结构 controller / entity / repository / service，另有 common / dto / config
 - 模板、静态资源、配置文件分类存放，Thymeleaf 渲染
@@ -233,7 +249,7 @@ mvn spring-boot:run                 # 或 IDEA 里运行 ClubSignupApplication
 ## 十、界面配色规范
 
 配色按「60 / 30 / 10」法则设计，以藏青学术蓝承载信任感、珊瑚红承担行动召唤，全部 token 定义在
-`static/css/style.css` 的 `:root` 中，暗色模式通过 `prefers-color-scheme: dark` 自动映射。
+`legacy/thymeleaf-pages/static/css/style.css` 的 `:root` 中，暗色模式通过 `prefers-color-scheme: dark` 自动映射。
 
 | 层级 | Token | 浅色 | 用途 |
 | --- | --- | --- | --- |
@@ -253,3 +269,30 @@ mvn spring-boot:run                 # 或 IDEA 里运行 ClubSignupApplication
 
 配色情绪逻辑：用大面积低饱和藏青蓝营造“可信、克制、耐看”的校园官方感，仅以 10% 的珊瑚红出现在
 CTA 与关键数字上，形成“安静底色 + 明确行动点”的节奏。
+
+## 十一、文档索引
+
+| 文档 | 内容 |
+| --- | --- |
+| `docs/00-全景图.md` | 角色、模块、核心数据、外部依赖、暂不做范围 |
+| `docs/09-目录说明.md` | 每个目录的职责与维护规则 |
+| `RULES.md` | 技术栈、后端分层、接口约定、安全红线 |
+| `CHANGELOG.md` | 版本与里程碑记录 |
+
+## 十二、Git 与远程仓库
+
+- 远程仓库：<https://github.com/191Git/club-activity-signup>
+- 提交规范：`类型(范围): 说明`，类型取 `feat / fix / docs / refactor / test / chore`
+- 分支约定：`feature/名称`、`fix/名称`、`docs/名称`
+- 版本标签：按课程里程碑打 `v0.N.0`，最终 `v1.0.0`（远程已有 `v0.1.0`）
+- 历史单体前端已归档到 `legacy/thymeleaf-pages/`，仅用于展示迁移轨迹，不参与构建
+
+## 十三、进阶加分项（计划）
+
+| 方向 | 现状 / 计划 |
+| --- | --- |
+| RBAC 多角色与安全鉴权 | 已有三角色权限矩阵；计划补 JWT + 前端路由守卫 + 越权测试 |
+| 多条件搜索与后端分页 | 后端已支持；计划补 Vue 分页器联动 |
+| 数据可视化看板 | 已有自绘看板；计划替换为 ECharts |
+| 特色业务创新 | 审批状态机 + 组队 + 期待热度 + 讨论区（已完成） |
+| AI 工程档案 / 自动化测试 | 已有 7 个单测；计划补 RULES、prompt-log、接口文档、JaCoCo |

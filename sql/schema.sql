@@ -138,12 +138,12 @@ CREATE TABLE team_member (
 -- ============================================================
 
 INSERT INTO sys_user (username, password, real_name, student_no, phone, role, created_at) VALUES
-('admin',    '123456', '李慧敏', 'T2023001', '13800001111', 'ADMIN',   NOW()),
-('school',   '123456', '王教务', 'T2023002', '13800009999', 'SCHOOL',  NOW()),
-('zhangsan', '123456', '张三',   '2023010101', '13900002222', 'STUDENT', NOW()),
-('lisi',     '123456', '李四',   '2023010102', '13900003333', 'STUDENT', NOW()),
-('wangwu',   '123456', '王五',   '2023010103', '13900004444', 'STUDENT', NOW()),
-('zhaoliu',  '123456', '赵六',   '2023010104', '13900005555', 'STUDENT', NOW());
+('admin',    'Test@1234', '李慧敏', 'T2023001', '13800001111', 'ADMIN',   NOW()),
+('school',   'Test@1234', '王教务', 'T2023002', '13800009999', 'SCHOOL',  NOW()),
+('zhangsan', 'Test@1234', '张三',   '2023010101', '13900002222', 'STUDENT', NOW()),
+('lisi',     'Test@1234', '李四',   '2023010102', '13900003333', 'STUDENT', NOW()),
+('wangwu',   'Test@1234', '王五',   '2023010103', '13900004444', 'STUDENT', NOW()),
+('zhaoliu',  'Test@1234', '赵六',   '2023010104', '13900005555', 'STUDENT', NOW());
 
 INSERT INTO activity (title, category, organizer, location, start_time, end_time, capacity, status,
                       approval_status, submitted_at, approved_at, published_at, applicant_id, allow_team, description, created_at) VALUES
@@ -248,7 +248,7 @@ INSERT INTO registration (activity_id, user_id, remark, created_at) VALUES
 (11, 5, NULL, NOW());
 
 INSERT INTO team_recruit (activity_id, captain_id, title, description, needed_count, contact, status, created_at) VALUES
-(1, 2, '竞赛小队找两名队友', '希望队友会一点算法，赛前每周一起刷两套题。', 3, 'QQ 123456', 'OPEN', NOW()),
+(1, 2, '竞赛小队找两名队友', '希望队友会一点算法，赛前每周一起刷两套题。', 3, 'QQ Test@1234', 'OPEN', NOW()),
 (5, 3, '篮球社纳新交流赛组队', '寻找喜欢打篮球的同学，一起组队参加交流赛，零基础也欢迎。', 5, '微信 lisi_basketball', 'OPEN', NOW());
 
 INSERT INTO team_member (recruit_id, user_id, joined_at) VALUES
