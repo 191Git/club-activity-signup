@@ -1,0 +1,143 @@
+package com.example.clubactivitysignup.controller.api;
+
+import com.example.clubactivitysignup.common.ApiResponse;
+import com.example.clubactivitysignup.common.BizException;
+import com.example.clubactivitysignup.dto.activity.ActivityDetailDto;
+import com.example.clubactivitysignup.dto.activity.PageDto;
+import com.example.clubactivitysignup.dto.admin.ActivityUpsertRequest;
+import com.example.clubactivitysignup.entity.Activity;
+import com.example.clubactivitysignup.entity.ActivityStatus;
+import com.example.clubactivitysignup.entity.User;
+import com.example.clubactivitysignup.repository.UserRepository;
+import com.example.clubactivitysignup.security.UserPrincipal;
+import com.example.clubactivitysignup.service.ActivityService;
+import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * 管理端活动 REST 接口（P5）：全部状态列表 + CRUD + 提交 / 撤回 / 发布状态流转。
+ * <p>只暴露 DTO，不返回 Activity 实体或 User 实体；身份由 JWT 解析，角色由方法级安全校验。</p>
+ */
+@RestController
+@RequestMapping("/api/admin/activities")
+@PreAuthorize("hasRole('ADMIN')")
+public class AdminActivityApiController {
+
+    private static final int MAX_PAGE_SIZE = 50;
+
+    private final ActivityService activityService;
+    private final UserRepository userRepository;
+
+    public AdminActivityApiController(ActivityService activityService, UserRepository userRepository) {
+        this.activityService = activityService;
+        this.userRepository = userRepository;
+    }
+
+    /** 管理端分页列表：包含草稿、待审批、已驳回等全部状态。 */
+    @GetMapping
+    public ApiResponse<PageDto<ActivityDetailDto>> list(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) ActivityStatus status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
+        Page<Activity> result = activityService.searchForManagement(keyword, status, safePage, safeSize);
+        return ApiResponse.ok(PageDto.of(result, ActivityDetailDto::from));
+    }
+
+    /** 新建活动：落库为草稿，提交人取当前登录用户（不信任前端传来的 userId）。 */
+    @PostMapping
+    public ApiResponse<ActivityDetailDto> create(
+            @Valid @RequestBody ActivityUpsertRequest request,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        validateTimeRange(request);
+        Activity form = new Activity();
+        applyFields(form, request);
+        // 新建时 status 由 Service 固定为 NOT_STARTED；allowTeam 用请求值，没传则用实体默认值 true
+        form.setAllowTeam(request.allowTeam() != null ? request.allowTeam() : true);
+        User applicant = currentUser(principal);
+        Activity created = activityService.create(form, applicant);
+        return ApiResponse.ok("创建成功", ActivityDetailDto.from(created));
+    }
+
+    /** 修改活动：未传 status / allowTeam 时沿用原值；待审批期间由 Service 拒绝。 */
+    @PutMapping("/{id}")
+    public ApiResponse<ActivityDetailDto> update(
+            @PathVariable Long id,
+            @Valid @RequestBody ActivityUpsertRequest request) {
+        validateTimeRange(request);
+        Activity existing = activityService.findById(id)
+                .orElseThrow(() -> new BizException(404, "要修改的活动不存在，可能已被删除"));
+        Activity form = new Activity();
+        applyFields(form, request);
+        form.setStatus(request.status() != null ? request.status() : existing.getStatus());
+        form.setAllowTeam(request.allowTeam() != null ? request.allowTeam() : existing.isAllowTeam());
+        Activity updated = activityService.update(id, form);
+        return ApiResponse.ok("修改成功", ActivityDetailDto.from(updated));
+    }
+
+    /** 删除活动：连带报名记录，待审批期间由 Service 拒绝。 */
+    @DeleteMapping("/{id}")
+    public ApiResponse<Void> delete(@PathVariable Long id) {
+        activityService.delete(id);
+        return ApiResponse.ok(null);
+    }
+
+    /** 提交学校审批：仅 DRAFT / REJECTED 可提交。 */
+    @PostMapping("/{id}/submit")
+    public ApiResponse<ActivityDetailDto> submit(@PathVariable Long id) {
+        return ApiResponse.ok("已提交学校审批", ActivityDetailDto.from(activityService.submit(id)));
+    }
+
+    /** 撤回审批申请：仅 PENDING 可撤回。 */
+    @PostMapping("/{id}/withdraw")
+    public ApiResponse<ActivityDetailDto> withdraw(@PathVariable Long id) {
+        return ApiResponse.ok("已撤回审批申请", ActivityDetailDto.from(activityService.withdraw(id)));
+    }
+
+    /** 发布上线：仅学校审批通过（APPROVED）后可发布。 */
+    @PostMapping("/{id}/publish")
+    public ApiResponse<ActivityDetailDto> publish(@PathVariable Long id) {
+        return ApiResponse.ok("活动已发布", ActivityDetailDto.from(activityService.publish(id)));
+    }
+
+    // ---------------- 内部辅助 ----------------
+
+    private void applyFields(Activity form, ActivityUpsertRequest request) {
+        form.setTitle(request.title());
+        form.setCategory(request.category());
+        form.setOrganizer(request.organizer());
+        form.setLocation(request.location());
+        form.setStartTime(request.startTime());
+        form.setEndTime(request.endTime());
+        form.setCapacity(request.capacity());
+        form.setDescription(request.description());
+    }
+
+    private void validateTimeRange(ActivityUpsertRequest request) {
+        if (request.startTime() != null && request.endTime() != null
+                && !request.endTime().isAfter(request.startTime())) {
+            throw new BizException(400, "结束时间必须晚于开始时间");
+        }
+    }
+
+    private User currentUser(UserPrincipal principal) {
+        if (principal == null) {
+            throw new BizException(1002, "未登录或登录已过期，请重新登录");
+        }
+        return userRepository.findById(principal.id())
+                .orElseThrow(() -> new BizException(1002, "当前用户不存在，请重新登录"));
+    }
+}

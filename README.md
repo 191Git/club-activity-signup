@@ -284,7 +284,7 @@ CTA 与关键数字上，形成“安静底色 + 明确行动点”的节奏。
 - 远程仓库：<https://github.com/191Git/club-activity-signup>
 - 提交规范：`类型(范围): 说明`，类型取 `feat / fix / docs / refactor / test / chore`
 - 分支约定：`feature/名称`、`fix/名称`、`docs/名称`
-- 版本标签：按课程里程碑打 `v0.N.0`，最终 `v1.0.0`（远程已有 `v0.1.0`）
+- 版本标签：按课程里程碑打 `v0.N.0`，最终 `v1.0.0`（远程已有 `v0.1.0` ~ `v0.5.0`）
 - 历史单体前端已归档到 `legacy/thymeleaf-pages/`，仅用于展示迁移轨迹，不参与构建
 
 ## 十三、进阶加分项（计划）
@@ -364,3 +364,39 @@ cd frontend
 
 演示报名：执行 `sql/migrations/v6_demo_open_activity.sql` 后，用「人工智能前沿技术讲座」等
 3 场活动演示（时间已刷新到未来、状态为报名中）。账号 `zhangsan / Test@1234`。
+
+## 十八、REST 接口（P5 后端补齐）
+
+管理端与学校审批也从 Session + redirect 迁到 REST，复用原有 Service 状态机，不新增业务方法。
+全套接口与错误码见 `docs/05-接口清单.md`；本轮只改后端与文档，**前端页面仍走原来的调用方式**。
+
+**管理端**（前缀 `/api/admin/activities`，仅 ADMIN）
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/admin/activities?keyword&status&page&size` | 全部状态分页列表 |
+| POST | `/api/admin/activities` | 新建草稿 |
+| PUT | `/api/admin/activities/{id}` | 修改（PENDING 不可改；status / allowTeam 不传沿用原值） |
+| DELETE | `/api/admin/activities/{id}` | 删除（PENDING 不可删） |
+| POST | `/api/admin/activities/{id}/submit` | 提交学校审批 |
+| POST | `/api/admin/activities/{id}/withdraw` | 撤回审批 |
+| POST | `/api/admin/activities/{id}/publish` | 发布上线（须已审批通过） |
+
+**学校审批**（前缀 `/api/approvals`，仅 SCHOOL）
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/approvals/pending` | 待审批列表 |
+| GET | `/api/approvals/processed` | 已处理列表 |
+| POST | `/api/approvals/{id}/approve` | 通过，remark 选填 |
+| POST | `/api/approvals/{id}/reject` | 驳回，remark 必填（空 → 400） |
+
+**安全与测试**
+
+- `SecurityConfig` 启用 `@EnableMethodSecurity`，用 `@PreAuthorize("hasRole('ADMIN')")`
+  / `hasRole('SCHOOL')` 做方法级 RBAC：学生 403/1003，未登录 401/1002。
+- `ApiExceptionHandler` 显式映射 `AccessDeniedException` → 403/1003、
+  `AuthenticationException` → 401/1002；请求体非法 JSON 与 Bean Validation 失败统一 400/400，
+  避免被通用兜底变成 500。
+- `P5ApiContractTest` 覆盖 admin 创建 → 提交 → school 通过 → admin 发布全流程，
+  以及四类角色越权、驳回缺原因、时间区间非法等契约（事务回滚，不污染演示数据）。
