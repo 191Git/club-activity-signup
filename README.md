@@ -296,3 +296,31 @@ CTA 与关键数字上，形成“安静底色 + 明确行动点”的节奏。
 | 数据可视化看板 | 已有自绘看板；计划替换为 ECharts |
 | 特色业务创新 | 审批状态机 + 组队 + 期待热度 + 讨论区（已完成） |
 | AI 工程档案 / 自动化测试 | 已有 7 个单测；计划补 RULES、prompt-log、接口文档、JaCoCo |
+
+## 十四、REST 认证接口（P2 已完成）
+
+后端已引入 Spring Security 7 + JWT，`/api/**` 走无状态认证，历史页面不受影响。
+
+| 接口 | 方法 | 权限 | 说明 |
+| --- | --- | --- | --- |
+| `/api/health` | GET | 公开 | 健康检查 |
+| `/api/auth/register` | POST | 公开 | 注册（BCrypt 存储，直接返回 token） |
+| `/api/auth/login` | POST | 公开 | 登录（账号密码错误统一 401） |
+| `/api/auth/me` | GET | 需登录 | 当前用户（脱敏） |
+
+```powershell
+# 登录拿 token
+$body = '{"username":"zhangsan","password":"Test@1234"}'
+$resp = Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/auth/login -ContentType "application/json" -Body $body
+$token = $resp.data.token
+
+# 带 token 访问
+Invoke-RestMethod -Uri http://localhost:8080/api/auth/me -Headers @{ Authorization = "Bearer $token" }
+```
+
+**安全说明**
+
+- 密码只存 BCrypt 密文（`sql/migrations/v5_bcrypt_password.sql`），库里没有明文
+- JWT 密钥来自环境变量 `JWT_SECRET`（至少 32 字节）；`application.yml` 中的 dev-only 值仅供本地/离线测试
+- CORS 只放行 `http://localhost:5173`（Vite 开发端口）
+- 未登录返回 `401` JSON、越权返回 `403` JSON，不再 302 跳转

@@ -43,3 +43,11 @@ logging:
   level:
     root: info
     com.example.clubsignup: info
+
+app:
+  jwt:
+    # 生产环境必须通过环境变量 JWT_SECRET 覆盖；下面的值仅供本地开发/离线跑测试
+    secret: ${JWT_SECRET:dev-only-secret-please-change-me-32bytes-min}
+    expire-seconds: ${JWT_EXPIRES_SECONDS:7200}
+  cors:
+    allowed-origins: http://localhost:5173

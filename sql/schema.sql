@@ -138,12 +138,12 @@ CREATE TABLE team_member (
 -- ============================================================
 
 INSERT INTO sys_user (username, password, real_name, student_no, phone, role, created_at) VALUES
-('admin',    'Test@1234', '李慧敏', 'T2023001', '13800001111', 'ADMIN',   NOW()),
-('school',   'Test@1234', '王教务', 'T2023002', '13800009999', 'SCHOOL',  NOW()),
-('zhangsan', 'Test@1234', '张三',   '2023010101', '13900002222', 'STUDENT', NOW()),
-('lisi',     'Test@1234', '李四',   '2023010102', '13900003333', 'STUDENT', NOW()),
-('wangwu',   'Test@1234', '王五',   '2023010103', '13900004444', 'STUDENT', NOW()),
-('zhaoliu',  'Test@1234', '赵六',   '2023010104', '13900005555', 'STUDENT', NOW());
+('admin',    '$2a$10$GNDpSotgev1uWiRMl9qG7epJEm6NULPkxuHtrkGQpHs7eFyjXs1pm', '李慧敏', 'T2023001', '13800001111', 'ADMIN',   NOW()),
+('school',   '$2a$10$GNDpSotgev1uWiRMl9qG7epJEm6NULPkxuHtrkGQpHs7eFyjXs1pm', '王教务', 'T2023002', '13800009999', 'SCHOOL',  NOW()),
+('zhangsan', '$2a$10$GNDpSotgev1uWiRMl9qG7epJEm6NULPkxuHtrkGQpHs7eFyjXs1pm', '张三',   '2023010101', '13900002222', 'STUDENT', NOW()),
+('lisi',     '$2a$10$GNDpSotgev1uWiRMl9qG7epJEm6NULPkxuHtrkGQpHs7eFyjXs1pm', '李四',   '2023010102', '13900003333', 'STUDENT', NOW()),
+('wangwu',   '$2a$10$GNDpSotgev1uWiRMl9qG7epJEm6NULPkxuHtrkGQpHs7eFyjXs1pm', '王五',   '2023010103', '13900004444', 'STUDENT', NOW()),
+('zhaoliu',  '$2a$10$GNDpSotgev1uWiRMl9qG7epJEm6NULPkxuHtrkGQpHs7eFyjXs1pm', '赵六',   '2023010104', '13900005555', 'STUDENT', NOW());
 
 INSERT INTO activity (title, category, organizer, location, start_time, end_time, capacity, status,
                       approval_status, submitted_at, approved_at, published_at, applicant_id, allow_team, description, created_at) VALUES

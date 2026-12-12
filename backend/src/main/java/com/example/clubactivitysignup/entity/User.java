@@ -29,8 +29,10 @@ public class User {
     @Column(nullable = false, unique = true, length = 50)
     private String username;
 
-    @NotBlank(message = "密码不能为空")
-    @Size(min = 6, max = 30, message = "密码长度需在 6-30 个字符之间")
+    /**
+     * BCrypt 密文（60 字符）。明文长度与格式校验放在 RegisterRequest / 页面表单层，
+     * 实体层不能再限制 6-30，否则密文会被判为超长。
+     */
     @Column(nullable = false, length = 100)
     private String password;
 

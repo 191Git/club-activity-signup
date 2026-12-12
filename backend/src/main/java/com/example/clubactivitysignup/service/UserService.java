@@ -3,6 +3,7 @@ package com.example.clubactivitysignup.service;
 import com.example.clubactivitysignup.entity.User;
 import com.example.clubactivitysignup.entity.UserRole;
 import com.example.clubactivitysignup.repository.UserRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -19,12 +20,14 @@ import java.util.Optional;
 public class UserService {
 
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    public UserService(UserRepository userRepository) {
+    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
-    /** 注册：账号、学号不允许重复。 */
+    /** 注册：账号、学号不允许重复；密码统一 BCrypt 存储。 */
     @Transactional
     public User register(User form) {
         if (userRepository.existsByUsername(form.getUsername().trim())) {
@@ -37,7 +40,7 @@ public class UserService {
 
         User user = new User();
         user.setUsername(form.getUsername().trim());
-        user.setPassword(form.getPassword());
+        user.setPassword(passwordEncoder.encode(form.getPassword()));
         user.setRealName(form.getRealName());
         user.setStudentNo(StringUtils.hasText(form.getStudentNo()) ? form.getStudentNo().trim() : null);
         user.setPhone(form.getPhone());
@@ -46,13 +49,13 @@ public class UserService {
         return userRepository.save(user);
     }
 
-    /** 登录校验：返回用户表示成功。 */
+    /** 登录校验：BCrypt 比对，返回用户表示成功。 */
     public Optional<User> login(String username, String password) {
         if (!StringUtils.hasText(username) || !StringUtils.hasText(password)) {
             return Optional.empty();
         }
         return userRepository.findByUsername(username.trim())
-                .filter(user -> user.getPassword().equals(password));
+                .filter(user -> passwordEncoder.matches(password, user.getPassword()));
     }
 
     public Optional<User> findById(Long id) {
