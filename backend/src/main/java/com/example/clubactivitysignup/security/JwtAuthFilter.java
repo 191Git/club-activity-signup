@@ -46,7 +46,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 Claims claims = jwtService.parse(token);
                 Long userId = Long.valueOf(claims.getSubject());
                 Optional<User> user = userRepository.findById(userId);
-                if (user.isPresent() && SecurityContextHolder.getContext().getAuthentication() == null) {
+                if (user.isPresent()) {
                     UserPrincipal principal = new UserPrincipal(
                             user.get().getId(), user.get().getUsername(), user.get().getRole());
                     UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(

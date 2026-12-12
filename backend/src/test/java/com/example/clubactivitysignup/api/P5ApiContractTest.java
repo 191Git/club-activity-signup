@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,6 +15,7 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -203,5 +205,32 @@ class P5ApiContractTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data").isArray());
+    }
+
+    /**
+     * 回归：同一浏览器会话内切换角色时，Bearer token 必须覆盖旧身份，且会话不残留 SecurityContext。
+     * 修复前：admin 请求后的 session 里存了 admin 认证，学校 token 请求会被跳过 → 403/1003。
+     */
+    @Test
+    void bearerTokenOverridesPreviousSessionIdentity() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+
+        String admin = login("admin");
+        mockMvc.perform(get("/api/admin/activities").session(session)
+                        .header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0));
+
+        String school = login("school");
+        mockMvc.perform(get("/api/approvals/pending").session(session)
+                        .header("Authorization", "Bearer " + school))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0));
+
+        mockMvc.perform(get("/api/approvals/pending").session(session))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(1002));
+
+        assertThat(session.getAttribute("SPRING_SECURITY_CONTEXT")).isNull();
     }
 }
