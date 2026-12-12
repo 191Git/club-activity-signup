@@ -13,6 +13,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -28,6 +30,8 @@ import java.util.Optional;
 @Service
 @Transactional(readOnly = true)
 public class ActivityService {
+
+    private static final Logger log = LoggerFactory.getLogger(ActivityService.class);
 
     private final ActivityRepository activityRepository;
     private final RegistrationRepository registrationRepository;
@@ -212,6 +216,7 @@ public class ActivityService {
         if (activity.getApprovalStatus() != ApprovalStatus.PENDING) {
             throw new BusinessException("只有待审批的活动可以审批通过");
         }
+        log.info("学校审批通过 activityId={} title={}", activity.getId(), activity.getTitle());
         activity.setApprovalStatus(ApprovalStatus.APPROVED);
         activity.setApprovedAt(LocalDateTime.now());
         activity.setApprovalRemark(StringUtils.hasText(remark) ? remark.trim() : "学校审批通过");
@@ -225,6 +230,7 @@ public class ActivityService {
         if (activity.getApprovalStatus() != ApprovalStatus.PENDING) {
             throw new BusinessException("只有待审批的活动可以驳回");
         }
+        log.info("学校驳回 activityId={} title={} reason={}", activity.getId(), activity.getTitle(), remark);
         activity.setApprovalStatus(ApprovalStatus.REJECTED);
         activity.setApprovedAt(LocalDateTime.now());
         activity.setApprovalRemark(StringUtils.hasText(remark) ? remark.trim() : "学校驳回，请修改后重新提交");
@@ -238,6 +244,7 @@ public class ActivityService {
         if (!activity.getApprovalStatus().canPublish()) {
             throw new BusinessException("只有学校审批通过的活动才能发布");
         }
+        log.info("活动发布 activityId={} title={}", activity.getId(), activity.getTitle());
         activity.setApprovalStatus(ApprovalStatus.PUBLISHED);
         activity.setPublishedAt(LocalDateTime.now());
         if (activity.getStatus() == null) {

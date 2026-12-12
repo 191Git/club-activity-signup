@@ -9,6 +9,8 @@ import com.example.clubactivitysignup.entity.User;
 import com.example.clubactivitysignup.entity.UserRole;
 import com.example.clubactivitysignup.repository.UserRepository;
 import com.example.clubactivitysignup.security.JwtService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +25,8 @@ import java.time.LocalDateTime;
 @Service
 @Transactional(readOnly = true)
 public class AuthService {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -64,14 +68,17 @@ public class AuthService {
         String username = request.username().trim();
         if (loginAttemptService.isLocked(username)) {
             long minutes = Math.max(1, (loginAttemptService.remainingSeconds(username) + 59) / 60);
+            log.warn("登录被拒绝：账号锁定中 username={} 剩余约 {} 分钟", username, minutes);
             throw new BizException(429, "登录失败次数过多，账号已临时锁定，请 " + minutes + " 分钟后再试");
         }
         User user = userRepository.findByUsername(username).orElse(null);
         if (user == null || !passwordEncoder.matches(request.password(), user.getPassword())) {
             loginAttemptService.recordFailure(username);
+            log.warn("登录失败 username={}", username);
             throw new BizException(401, "账号或密码错误");
         }
         loginAttemptService.clearFailures(username);
+        log.info("登录成功 username={} userId={} role={}", username, user.getId(), user.getRole());
         return AuthResponse.of(jwtService.generate(user), jwtService.getExpireSeconds(), UserInfo.from(user));
     }
 
