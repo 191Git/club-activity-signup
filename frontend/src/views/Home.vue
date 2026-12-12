@@ -1,58 +1,62 @@
 <template>
   <div class="page">
-    <div class="card">
-      <h2 class="title">你好，{{ userStore.displayName || '同学' }}</h2>
-      <p class="text-muted">
-        当前为 P3 前端骨架占位首页。业务页面（活动广场、报名、组队、管理、审批）将在 P4 / P5 接入。
-      </p>
-
-      <el-descriptions :column="2" border class="info">
-        <el-descriptions-item label="账号">{{ userStore.user?.username || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="真实姓名">{{ userStore.user?.realName || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="学号">{{ userStore.user?.studentNo || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="角色">
-          <el-tag size="small" :type="roleTagType">{{ userStore.user?.roleLabel || '-' }}</el-tag>
-        </el-descriptions-item>
-        <el-descriptions-item label="登录状态">
-          <el-tag size="small" type="success">已登录（JWT）</el-tag>
-        </el-descriptions-item>
-        <el-descriptions-item label="Token">
-          <span class="token">{{ tokenPreview }}</span>
-        </el-descriptions-item>
-      </el-descriptions>
-
-      <el-alert
-        class="tip"
-        type="info"
-        :closable="false"
-        show-icon
-        title="下一步（P4）：活动广场列表、搜索与分页、详情页、报名 / 取消报名、组队招募。"
-      />
-
-      <div class="actions">
-        <el-button type="primary" @click="checkMe">调用 /api/auth/me 验证令牌</el-button>
-        <el-button @click="checkHealth">调用 /api/health</el-button>
+    <div class="card welcome">
+      <div>
+        <h2 class="title">你好，{{ userStore.displayName || '同学' }}</h2>
+        <p class="text-muted welcome-sub">
+          欢迎来到社团活动报名平台。P4 已接通活动广场与报名；活动管理与学校审批将在 P5 上线。
+        </p>
       </div>
-
-      <pre v-if="lastResult" class="result">{{ lastResult }}</pre>
+      <div class="welcome-actions">
+        <el-tag size="small" :type="roleTagType">{{ userStore.user?.roleLabel || '-' }}</el-tag>
+        <el-button type="primary" @click="router.push('/activities')">进入活动广场</el-button>
+      </div>
     </div>
+
+    <div class="section-head">
+      <h3 class="section-title">最新活动</h3>
+      <el-button link type="primary" @click="router.push('/activities')">查看全部 →</el-button>
+    </div>
+
+    <div v-loading="loading" class="grid">
+      <el-card
+        v-for="item in latest"
+        :key="item.id"
+        class="latest-card"
+        shadow="hover"
+        @click="router.push(`/activities/${item.id}`)"
+      >
+        <div class="latest-top">
+          <el-tag size="small" effect="plain">{{ item.categoryLabel }}</el-tag>
+          <el-tag size="small" :type="statusType(item.status)">{{ item.statusLabel }}</el-tag>
+        </div>
+        <h4 class="latest-title">{{ item.title }}</h4>
+        <div class="latest-meta">
+          <span>🕒 {{ formatRange(item.startTime, item.endTime) }}</span>
+          <span>📍 {{ item.location }}</span>
+        </div>
+        <div class="latest-foot">
+          <span>{{ item.remainingSeats > 0 ? '剩余 ' + item.remainingSeats + ' 个名额' : '名额已满' }}</span>
+          <span>👁 {{ item.viewCount }}</span>
+        </div>
+      </el-card>
+    </div>
+
+    <el-empty v-if="!loading && latest.length === 0" description="暂时没有已发布的活动" />
   </div>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
-import { ElMessage } from 'element-plus'
-import { fetchMe } from '../api/auth'
-import request from '../api/request'
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { fetchActivities } from '../api/activity'
 import { useUserStore } from '../stores/user'
 
+const router = useRouter()
 const userStore = useUserStore()
-const lastResult = ref('')
 
-const tokenPreview = computed(() => {
-  const t = userStore.token || ''
-  return t ? `${t.slice(0, 18)}…${t.slice(-8)}` : '-'
-})
+const latest = ref([])
+const loading = ref(false)
 
 const roleTagType = computed(() => {
   switch (userStore.role) {
@@ -65,62 +69,145 @@ const roleTagType = computed(() => {
   }
 })
 
-async function checkMe() {
+async function loadLatest() {
+  loading.value = true
   try {
-    const res = await fetchMe()
-    userStore.setUser(res.data)
-    lastResult.value = JSON.stringify(res, null, 2)
-    ElMessage.success('令牌有效，已刷新用户信息')
-  } catch (e) {
-    ElMessage.error(e.message)
+    const res = await fetchActivities({ page: 0, size: 50 })
+    const now = Date.now()
+    const open = res.data.content
+      .filter((item) => ['NOT_STARTED', 'ONGOING'].includes(item.status) && new Date(item.startTime).getTime() > now)
+      .sort((a, b) => new Date(a.startTime) - new Date(b.startTime))
+    const rest = res.data.content.filter((item) => !open.includes(item))
+    latest.value = [...open, ...rest].slice(0, 6)
+  } finally {
+    loading.value = false
   }
 }
 
-async function checkHealth() {
-  try {
-    const res = await request.get('/health')
-    lastResult.value = JSON.stringify(res, null, 2)
-    ElMessage.success('后端健康检查通过')
-  } catch (e) {
-    ElMessage.error(e.message)
+function pad(n) {
+  return String(n).padStart(2, '0')
+}
+
+function formatRange(start, end) {
+  if (!start) return '-'
+  const s = new Date(start)
+  const e = end ? new Date(end) : null
+  const head = `${pad(s.getMonth() + 1)}-${pad(s.getDate())} ${pad(s.getHours())}:${pad(s.getMinutes())}`
+  return e ? `${head} ~ ${pad(e.getHours())}:${pad(e.getMinutes())}` : head
+}
+
+function statusType(status) {
+  switch (status) {
+    case 'NOT_STARTED':
+      return 'success'
+    case 'ONGOING':
+      return 'warning'
+    case 'CANCELLED':
+      return 'danger'
+    default:
+      return 'info'
   }
 }
+
+onMounted(loadLatest)
 </script>
 
 <style scoped>
+.welcome {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
 .title {
-  margin: 0 0 8px;
+  margin: 0 0 6px;
   color: #10243a;
 }
 
-.info {
-  margin-top: 18px;
+.welcome-sub {
+  margin: 0;
+  font-size: 13.5px;
 }
 
-.token {
-  font-family: Consolas, monospace;
-  font-size: 12px;
-  color: #55677c;
-}
-
-.tip {
-  margin-top: 18px;
-}
-
-.actions {
-  margin-top: 18px;
+.welcome-actions {
   display: flex;
+  align-items: center;
   gap: 10px;
 }
 
-.result {
-  margin-top: 16px;
-  background: #f5f7fa;
-  border: 1px solid #dce3ec;
-  border-radius: 8px;
-  padding: 12px;
-  font-size: 12px;
-  max-height: 260px;
-  overflow: auto;
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 22px 0 12px;
+}
+
+.section-title {
+  margin: 0;
+  color: #10243a;
+  font-size: 17px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  min-height: 100px;
+}
+
+@media (max-width: 1080px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.latest-card {
+  cursor: pointer;
+  border-radius: 12px;
+}
+
+.latest-card :deep(.el-card__body) {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.latest-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.latest-title {
+  margin: 0;
+  font-size: 15px;
+  color: #10243a;
+  line-height: 1.4;
+}
+
+.latest-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12.5px;
+  color: #55677c;
+}
+
+.latest-foot {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px dashed #dce3ec;
+  padding-top: 8px;
+  font-size: 12.5px;
+  color: #55677c;
 }
 </style>

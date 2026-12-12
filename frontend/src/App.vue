@@ -9,7 +9,7 @@
 
         <nav class="nav">
           <router-link to="/" class="nav-item">首页</router-link>
-          <span class="nav-item disabled">活动广场（P4）</span>
+          <router-link to="/activities" class="nav-item">活动广场</router-link>
           <span v-if="userStore.role === 'ADMIN'" class="nav-item disabled">活动管理（P5）</span>
           <span v-if="userStore.role === 'SCHOOL'" class="nav-item disabled">学校审批（P5）</span>
         </nav>

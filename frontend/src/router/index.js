@@ -13,6 +13,16 @@ const routes = [
     component: () => import('../views/Login.vue')
   },
   {
+    path: '/activities',
+    name: 'activities',
+    component: () => import('../views/ActivityList.vue')
+  },
+  {
+    path: '/activities/:id',
+    name: 'activity-detail',
+    component: () => import('../views/ActivityDetail.vue')
+  },
+  {
     path: '/register',
     name: 'register',
     component: () => import('../views/Register.vue')
