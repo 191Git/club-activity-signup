@@ -23,6 +23,18 @@ const routes = [
     component: () => import('../views/ActivityDetail.vue')
   },
   {
+    path: '/admin/activities',
+    name: 'admin-activities',
+    component: () => import('../views/ActivityManage.vue'),
+    meta: { requiresAuth: true, roles: ['ADMIN'] }
+  },
+  {
+    path: '/approvals',
+    name: 'approvals',
+    component: () => import('../views/ApprovalCenter.vue'),
+    meta: { requiresAuth: true, roles: ['SCHOOL'] }
+  },
+  {
     path: '/register',
     name: 'register',
     component: () => import('../views/Register.vue')

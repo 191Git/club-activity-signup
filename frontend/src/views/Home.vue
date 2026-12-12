@@ -4,12 +4,14 @@
       <div>
         <h2 class="title">你好，{{ userStore.displayName || '同学' }}</h2>
         <p class="text-muted welcome-sub">
-          欢迎来到社团活动报名平台。P4 已接通活动广场与报名；活动管理与学校审批将在 P5 上线。
+          欢迎来到社团活动报名平台。活动广场、在线报名、活动管理与学校审批均已上线。
         </p>
       </div>
       <div class="welcome-actions">
         <el-tag size="small" :type="roleTagType">{{ userStore.user?.roleLabel || '-' }}</el-tag>
         <el-button type="primary" @click="router.push('/activities')">进入活动广场</el-button>
+        <el-button v-if="userStore.role === 'ADMIN'" @click="router.push('/admin/activities')">活动管理</el-button>
+        <el-button v-if="userStore.role === 'SCHOOL'" @click="router.push('/approvals')">学校审批</el-button>
       </div>
     </div>
 
