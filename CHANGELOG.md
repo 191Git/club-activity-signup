@@ -1,5 +1,10 @@
 # 更新记录
 
+## v0.4.0 - 2026-12-12
+- 新增 Vue 3 前端骨架：Vite 6 + Element Plus + Pinia + Vue Router + Axios
+- 登录 / 注册页对接 REST 认证接口，JWT 持久化与 401 自动跳转
+- 路由守卫（requiresAuth / roles）与按角色菜单、占位首页
+
 ## v0.3.0 - 2026-12-12
 - 引入 Spring Security 7 + JWT（HS256），`/api/**` 无状态认证
 - 新增注册 / 登录 / 当前用户 / 健康检查接口，统一 `ApiResponse` 与全局异常

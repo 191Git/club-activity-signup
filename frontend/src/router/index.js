@@ -1,0 +1,59 @@
+import { createRouter, createWebHistory } from 'vue-router'
+
+const routes = [
+  {
+    path: '/',
+    name: 'home',
+    component: () => import('../views/Home.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/login',
+    name: 'login',
+    component: () => import('../views/Login.vue')
+  },
+  {
+    path: '/register',
+    name: 'register',
+    component: () => import('../views/Register.vue')
+  },
+  {
+    path: '/:pathMatch(.*)*',
+    redirect: '/'
+  }
+]
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes
+})
+
+router.beforeEach((to) => {
+  const token = localStorage.getItem('club_token')
+  let user = null
+  try {
+    user = JSON.parse(localStorage.getItem('club_user') || 'null')
+  } catch (e) {
+    user = null
+  }
+
+  // 已登录用户不再进入登录/注册页
+  if ((to.path === '/login' || to.path === '/register') && token) {
+    return { path: '/' }
+  }
+
+  if (to.meta.requiresAuth && !token) {
+    return { path: '/login', query: { redirect: to.fullPath } }
+  }
+
+  if (to.meta.roles && token) {
+    const roles = to.meta.roles
+    if (!user || !roles.includes(user.role)) {
+      return { path: '/' }
+    }
+  }
+
+  return true
+})
+
+export default router

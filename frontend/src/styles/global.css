@@ -1,0 +1,45 @@
+:root {
+  --club-bg: #f5f7fa;
+  --club-surface: #ffffff;
+  --club-text: #10243a;
+  --club-muted: #55677c;
+  --club-line: #dce3ec;
+  --club-brand: #123a5e;
+  --club-accent: #c63d22;
+
+  /* 让 Element Plus 主色与站点配色一致（珊瑚红） */
+  --el-color-primary: #c63d22;
+  --el-color-primary-light-3: #d4694f;
+  --el-color-primary-light-5: #e29a86;
+  --el-color-primary-light-7: #f0cbc0;
+  --el-color-primary-light-8: #f7e2dc;
+  --el-color-primary-light-9: #fbeee9;
+  --el-color-primary-dark-2: #a8321b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--club-bg);
+  color: var(--club-text);
+  font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+}
+
+.page {
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.card {
+  background: var(--club-surface);
+  border: 1px solid var(--club-line);
+  border-radius: 12px;
+  padding: 24px;
+}
+
+.text-muted {
+  color: var(--club-muted);
+}

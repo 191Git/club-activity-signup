@@ -324,3 +324,17 @@ Invoke-RestMethod -Uri http://localhost:8080/api/auth/me -Headers @{ Authorizati
 - JWT 密钥来自环境变量 `JWT_SECRET`（至少 32 字节）；`application.yml` 中的 dev-only 值仅供本地/离线测试
 - CORS 只放行 `http://localhost:5173`（Vite 开发端口）
 - 未登录返回 `401` JSON、越权返回 `403` JSON，不再 302 跳转
+
+## 十五、前端工程（P3 已完成）
+
+Vue 3 + Vite 6 + Element Plus + Pinia + Vue Router + Axios，位于 `frontend/`。
+
+```powershell
+cd frontend
+& "C:\Program Files\nodejs\npm.cmd" install --cache D:\deepseek\.tools\npm-cache
+& "C:\Program Files\nodejs\npm.cmd" run dev      # http://localhost:5173
+```
+
+- 开发端口固定 5173，`/api` 由 Vite 代理到 8080（后端 CORS 只放行 5173）
+- 已实现：登录 / 注册（Element Plus 校验）、JWT 注入、401 自动清理跳转、路由守卫（requiresAuth / roles）、按角色显示菜单、占位首页
+- 待完成（P4/P5）：活动广场与搜索分页、详情与报名 / 期待 / 讨论 / 组队、活动管理、学校审批、ECharts 看板
