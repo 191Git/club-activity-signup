@@ -248,7 +248,7 @@ INSERT INTO registration (activity_id, user_id, remark, created_at) VALUES
 (11, 5, NULL, NOW());
 
 INSERT INTO team_recruit (activity_id, captain_id, title, description, needed_count, contact, status, created_at) VALUES
-(1, 2, '竞赛小队找两名队友', '希望队友会一点算法，赛前每周一起刷两套题。', 3, 'QQ Test@1234', 'OPEN', NOW()),
+(1, 2, '竞赛小队找两名队友', '希望队友会一点算法，赛前每周一起刷两套题。', 3, 'QQ 123456', 'OPEN', NOW()),
 (5, 3, '篮球社纳新交流赛组队', '寻找喜欢打篮球的同学，一起组队参加交流赛，零基础也欢迎。', 5, '微信 lisi_basketball', 'OPEN', NOW());
 
 INSERT INTO team_member (recruit_id, user_id, joined_at) VALUES
