@@ -27,11 +27,14 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final LoginAttemptService loginAttemptService;
 
-    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService) {
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService,
+                       LoginAttemptService loginAttemptService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.loginAttemptService = loginAttemptService;
     }
 
     @Transactional
@@ -58,11 +61,17 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest request) {
-        User user = userRepository.findByUsername(request.username().trim())
-                .orElseThrow(() -> new BizException(401, "账号或密码错误"));
-        if (!passwordEncoder.matches(request.password(), user.getPassword())) {
+        String username = request.username().trim();
+        if (loginAttemptService.isLocked(username)) {
+            long minutes = Math.max(1, (loginAttemptService.remainingSeconds(username) + 59) / 60);
+            throw new BizException(429, "登录失败次数过多，账号已临时锁定，请 " + minutes + " 分钟后再试");
+        }
+        User user = userRepository.findByUsername(username).orElse(null);
+        if (user == null || !passwordEncoder.matches(request.password(), user.getPassword())) {
+            loginAttemptService.recordFailure(username);
             throw new BizException(401, "账号或密码错误");
         }
+        loginAttemptService.clearFailures(username);
         return AuthResponse.of(jwtService.generate(user), jwtService.getExpireSeconds(), UserInfo.from(user));
     }
 
