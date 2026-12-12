@@ -198,10 +198,11 @@ npm.cmd run dev
 | `POST /registrations/{id}/cancel` | 本人或管理员 | 取消报名 |
 | `GET /my-registrations` | 登录 | 我的报名 |
 | `GET /search?keyword=` | 公开 | 顶部搜索框快速检索 |
-| `GET /stats` | 公开 | 数据看板（仅统计已发布活动） |
+| `GET /stats` | 管理人员 | 数据看板页面（ADMIN / SCHOOL） |
 | `GET /login` `POST /login` `GET /register` `POST /register` `POST /logout` | 公开 | 登录注册 |
 | `GET /api/ping` | 公开 | 健康检查 |
-| `GET /api/activities` `GET /api/activities/{id}` `GET /api/users` `GET /api/stats/overview` `GET /api/search` | 公开 | JSON 接口（统一 `Result` 包装） |
+| `GET /api/activities` `GET /api/activities/{id}` `GET /api/users` `GET /api/search` | 公开 | JSON 接口（`/api/users` 用 `Result`，其余用 `ApiResponse`） |
+| `GET /api/stats/overview` | 管理人员 | 统计总览（`ApiResponse`，脱敏 DTO） |
 
 ## 八、功能清单
 
