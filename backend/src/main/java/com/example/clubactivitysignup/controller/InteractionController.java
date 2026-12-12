@@ -1,34 +1,27 @@
 package com.example.clubactivitysignup.controller;
 
-import com.example.clubactivitysignup.common.Permissions;
 import com.example.clubactivitysignup.config.LoginInterceptor;
 import com.example.clubactivitysignup.entity.ActivityComment;
 import com.example.clubactivitysignup.entity.User;
 import com.example.clubactivitysignup.service.InteractionService;
-import com.example.clubactivitysignup.service.ActivityService;
-import com.example.clubactivitysignup.entity.Activity;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.util.Map;
-
 /**
- * 活动互动控制器：期待（想看）、讨论区留言、浏览计数。
+ * 活动互动页面控制器：期待（想看）、讨论区留言。
+ * <p>浏览计数的 JSON 接口已拆分到 controller.api.InteractionApiController。</p>
  */
 @Controller
 public class InteractionController {
 
     private final InteractionService interactionService;
-    private final ActivityService activityService;
 
-    public InteractionController(InteractionService interactionService, ActivityService activityService) {
+    public InteractionController(InteractionService interactionService) {
         this.interactionService = interactionService;
-        this.activityService = activityService;
     }
 
     /** 期待 / 取消期待。 */
@@ -68,13 +61,5 @@ public class InteractionController {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         }
         return "redirect:/activities/" + id + "#discussion";
-    }
-
-    /** 浏览计数：详情页停留 5 秒后由前端调用，返回最新浏览次数。 */
-    @PostMapping("/api/activities/{id}/view")
-    @ResponseBody
-    public Map<String, Object> view(@PathVariable Long id) {
-        activityService.addView(id);
-        return Map.of("ok", true, "views", activityService.findById(id).map(Activity::getViewCount).orElse(0));
     }
 }

@@ -48,7 +48,7 @@ class AuthApiTest {
     void meWithoutTokenReturns401Json() throws Exception {
         mockMvc.perform(get("/api/auth/me"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value(401));
+                .andExpect(jsonPath("$.code").value(1002));
     }
 
     @Test

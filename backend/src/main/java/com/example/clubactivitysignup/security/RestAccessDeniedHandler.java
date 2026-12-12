@@ -31,6 +31,6 @@ public class RestAccessDeniedHandler implements AccessDeniedHandler {
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
         objectMapper.writeValue(response.getWriter(),
-                ApiResponse.error(403, "当前角色无权访问该资源"));
+                ApiResponse.error(1003, "当前角色无权访问该资源"));
     }
 }

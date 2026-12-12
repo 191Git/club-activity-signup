@@ -12,6 +12,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -56,7 +57,19 @@ public class ApiExceptionHandler {
                 .body(ApiResponse.error(500, "服务器内部错误，请稍后重试"));
     }
 
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiResponse<Void>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        return ResponseEntity.badRequest()
+                .body(ApiResponse.error(400, "参数格式不正确：" + ex.getName()));
+    }
+
     private HttpStatus toStatus(int code) {
+        if (code == 1002) {
+            return HttpStatus.UNAUTHORIZED;
+        }
+        if (code == 1003) {
+            return HttpStatus.FORBIDDEN;
+        }
         HttpStatus status = HttpStatus.resolve(code);
         return status == null ? HttpStatus.BAD_REQUEST : status;
     }

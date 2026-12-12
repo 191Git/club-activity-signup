@@ -71,6 +71,14 @@ public class RegistrationService {
         return registration;
     }
 
+    /** 按 id 查询报名记录（REST 越权判断用，不改动报名/取消逻辑）。 */
+    public Optional<Registration> findById(Long registrationId) {
+        if (registrationId == null) {
+            return Optional.empty();
+        }
+        return registrationRepository.findById(registrationId);
+    }
+
     public List<Registration> findByUser(Long userId) {
         return registrationRepository.findByUserIdOrderByCreatedAtDesc(userId);
     }

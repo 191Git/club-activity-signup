@@ -338,3 +338,18 @@ cd frontend
 - 开发端口固定 5173，`/api` 由 Vite 代理到 8080（后端 CORS 只放行 5173）
 - 已实现：登录 / 注册（Element Plus 校验）、JWT 注入、401 自动清理跳转、路由守卫（requiresAuth / roles）、按角色显示菜单、占位首页
 - 待完成（P4/P5）：活动广场与搜索分页、详情与报名 / 期待 / 讨论 / 组队、活动管理、学校审批、ECharts 看板
+
+## 十六、REST 接口（P4 后端补齐）
+
+| 方法 | 路径 | 权限 | 说明 |
+| --- | --- | --- | --- |
+| GET | `/api/activities?keyword&category&page&size` | 公开 | 已发布活动分页列表 |
+| GET | `/api/activities/{id}` | 公开 | 活动详情（`applicantName`，不含密码） |
+| GET | `/api/search?keyword&category&page&size` | 公开 | 搜索（与列表同构） |
+| POST | `/api/activities/{id}/view` | 公开 | 浏览数 +1 |
+| POST | `/api/registrations` | 登录 | 报名 |
+| DELETE | `/api/registrations/{id}` | 登录 | 取消本人报名（他人 403/1003） |
+| GET | `/api/registrations/mine` | 登录 | 我的报名 |
+
+错误码：未登录 401/1002，越权 403/1003，业务错误 400（message 说明原因）。
+详见 `docs/05-接口清单.md`。

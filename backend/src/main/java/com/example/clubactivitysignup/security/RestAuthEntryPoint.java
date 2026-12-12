@@ -31,6 +31,6 @@ public class RestAuthEntryPoint implements AuthenticationEntryPoint {
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
         objectMapper.writeValue(response.getWriter(),
-                ApiResponse.error(401, "未登录或登录已过期，请重新登录"));
+                ApiResponse.error(1002, "未登录或登录已过期，请重新登录"));
     }
 }

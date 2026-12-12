@@ -1,6 +1,5 @@
 package com.example.clubactivitysignup.controller;
 
-import com.example.clubactivitysignup.common.Result;
 import com.example.clubactivitysignup.entity.Activity;
 import com.example.clubactivitysignup.entity.ActivityCategory;
 import com.example.clubactivitysignup.entity.ActivityStatus;
@@ -11,12 +10,9 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseBody;
-
-import java.util.List;
 
 /**
- * 搜索控制器：顶部搜索框的快速检索入口，同时提供 JSON 检索接口（仅检索已发布活动）。
+ * 搜索页面控制器：顶部搜索框的快速检索入口（JSON 版本已拆分到 controller.api.SearchApiController）。
  */
 @Controller
 public class SearchController {
@@ -51,13 +47,5 @@ public class SearchController {
         model.addAttribute("category", null);
         model.addAttribute("status", null);
         return "activity-list";
-    }
-
-    /** 快速检索 JSON 接口。 */
-    @GetMapping("/api/search")
-    @ResponseBody
-    public Result<List<Activity>> searchApi(@RequestParam(required = false) String keyword) {
-        List<Activity> list = activityService.searchPublished(keyword, null, null, 0, 50).getContent();
-        return Result.success("共检索到 " + list.size() + " 条活动", list);
     }
 }
