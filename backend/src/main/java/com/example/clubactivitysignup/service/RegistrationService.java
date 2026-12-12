@@ -6,6 +6,8 @@ import com.example.clubactivitysignup.entity.User;
 import com.example.clubactivitysignup.repository.ActivityRepository;
 import com.example.clubactivitysignup.repository.RegistrationRepository;
 import com.example.clubactivitysignup.repository.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,6 +20,8 @@ import java.util.Optional;
 @Service
 @Transactional(readOnly = true)
 public class RegistrationService {
+
+    private static final Logger log = LoggerFactory.getLogger(RegistrationService.class);
 
     private final RegistrationRepository registrationRepository;
     private final ActivityRepository activityRepository;
@@ -56,6 +60,7 @@ public class RegistrationService {
         }
 
         String trimmed = (remark == null || remark.isBlank()) ? null : remark.trim();
+        log.info("活动报名 activityId={} userId={}", activityId, userId);
         return registrationRepository.save(new Registration(activity, user, trimmed));
     }
 
@@ -68,6 +73,10 @@ public class RegistrationService {
             throw new BusinessException("只能取消本人的报名记录");
         }
         registrationRepository.delete(registration);
+        log.info("取消报名 registrationId={} activityId={} userId={}",
+                registrationId,
+                registration.getActivity() == null ? null : registration.getActivity().getId(),
+                userId);
         return registration;
     }
 

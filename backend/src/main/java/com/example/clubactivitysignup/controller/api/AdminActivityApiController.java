@@ -11,6 +11,7 @@ import com.example.clubactivitysignup.entity.User;
 import com.example.clubactivitysignup.repository.UserRepository;
 import com.example.clubactivitysignup.security.UserPrincipal;
 import com.example.clubactivitysignup.service.ActivityService;
+import com.example.clubactivitysignup.service.AuditLogService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -27,7 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 管理端活动 REST 接口（P5）：全部状态列表 + CRUD + 提交 / 撤回 / 发布状态流转。
- * <p>只暴露 DTO，不返回 Activity 实体或 User 实体；身份由 JWT 解析，角色由方法级安全校验。</p>
+ * <p>成功写操作会写入 audit_logs；失败/越权由异常处理，不写审计。</p>
  */
 @RestController
 @RequestMapping("/api/admin/activities")
@@ -38,10 +39,13 @@ public class AdminActivityApiController {
 
     private final ActivityService activityService;
     private final UserRepository userRepository;
+    private final AuditLogService auditLogService;
 
-    public AdminActivityApiController(ActivityService activityService, UserRepository userRepository) {
+    public AdminActivityApiController(ActivityService activityService, UserRepository userRepository,
+                                      AuditLogService auditLogService) {
         this.activityService = activityService;
         this.userRepository = userRepository;
+        this.auditLogService = auditLogService;
     }
 
     /** 管理端分页列表：包含草稿、待审批、已驳回等全部状态。 */
@@ -65,10 +69,10 @@ public class AdminActivityApiController {
         validateTimeRange(request);
         Activity form = new Activity();
         applyFields(form, request);
-        // 新建时 status 由 Service 固定为 NOT_STARTED；allowTeam 用请求值，没传则用实体默认值 true
         form.setAllowTeam(request.allowTeam() != null ? request.allowTeam() : true);
         User applicant = currentUser(principal);
         Activity created = activityService.create(form, applicant);
+        audit(applicant, "CREATE_ACTIVITY", created.getId(), created.getTitle());
         return ApiResponse.ok("创建成功", ActivityDetailDto.from(created));
     }
 
@@ -76,7 +80,8 @@ public class AdminActivityApiController {
     @PutMapping("/{id}")
     public ApiResponse<ActivityDetailDto> update(
             @PathVariable Long id,
-            @Valid @RequestBody ActivityUpsertRequest request) {
+            @Valid @RequestBody ActivityUpsertRequest request,
+            @AuthenticationPrincipal UserPrincipal principal) {
         validateTimeRange(request);
         Activity existing = activityService.findById(id)
                 .orElseThrow(() -> new BizException(404, "要修改的活动不存在，可能已被删除"));
@@ -85,35 +90,54 @@ public class AdminActivityApiController {
         form.setStatus(request.status() != null ? request.status() : existing.getStatus());
         form.setAllowTeam(request.allowTeam() != null ? request.allowTeam() : existing.isAllowTeam());
         Activity updated = activityService.update(id, form);
+        audit(currentUser(principal), "UPDATE_ACTIVITY", updated.getId(), updated.getTitle());
         return ApiResponse.ok("修改成功", ActivityDetailDto.from(updated));
     }
 
     /** 删除活动：连带报名记录，待审批期间由 Service 拒绝。 */
     @DeleteMapping("/{id}")
-    public ApiResponse<Void> delete(@PathVariable Long id) {
+    public ApiResponse<Void> delete(@PathVariable Long id,
+                                    @AuthenticationPrincipal UserPrincipal principal) {
+        Activity existing = activityService.findById(id)
+                .orElseThrow(() -> new BizException(404, "要删除的活动不存在，可能已被删除"));
+        User actor = currentUser(principal);
         activityService.delete(id);
+        audit(actor, "DELETE_ACTIVITY", id, existing.getTitle());
         return ApiResponse.ok(null);
     }
 
     /** 提交学校审批：仅 DRAFT / REJECTED 可提交。 */
     @PostMapping("/{id}/submit")
-    public ApiResponse<ActivityDetailDto> submit(@PathVariable Long id) {
-        return ApiResponse.ok("已提交学校审批", ActivityDetailDto.from(activityService.submit(id)));
+    public ApiResponse<ActivityDetailDto> submit(@PathVariable Long id,
+                                                 @AuthenticationPrincipal UserPrincipal principal) {
+        Activity result = activityService.submit(id);
+        audit(currentUser(principal), "SUBMIT_ACTIVITY", result.getId(), result.getTitle());
+        return ApiResponse.ok("已提交学校审批", ActivityDetailDto.from(result));
     }
 
     /** 撤回审批申请：仅 PENDING 可撤回。 */
     @PostMapping("/{id}/withdraw")
-    public ApiResponse<ActivityDetailDto> withdraw(@PathVariable Long id) {
-        return ApiResponse.ok("已撤回审批申请", ActivityDetailDto.from(activityService.withdraw(id)));
+    public ApiResponse<ActivityDetailDto> withdraw(@PathVariable Long id,
+                                                   @AuthenticationPrincipal UserPrincipal principal) {
+        Activity result = activityService.withdraw(id);
+        audit(currentUser(principal), "WITHDRAW_ACTIVITY", result.getId(), result.getTitle());
+        return ApiResponse.ok("已撤回审批申请", ActivityDetailDto.from(result));
     }
 
     /** 发布上线：仅学校审批通过（APPROVED）后可发布。 */
     @PostMapping("/{id}/publish")
-    public ApiResponse<ActivityDetailDto> publish(@PathVariable Long id) {
-        return ApiResponse.ok("活动已发布", ActivityDetailDto.from(activityService.publish(id)));
+    public ApiResponse<ActivityDetailDto> publish(@PathVariable Long id,
+                                                  @AuthenticationPrincipal UserPrincipal principal) {
+        Activity result = activityService.publish(id);
+        audit(currentUser(principal), "PUBLISH_ACTIVITY", result.getId(), result.getTitle());
+        return ApiResponse.ok("活动已发布", ActivityDetailDto.from(result));
     }
 
     // ---------------- 内部辅助 ----------------
+
+    private void audit(User actor, String action, Long targetId, String detail) {
+        auditLogService.record(actor.getId(), actor.getRealName(), action, "ACTIVITY", targetId, detail);
+    }
 
     private void applyFields(Activity form, ActivityUpsertRequest request) {
         form.setTitle(request.title());
