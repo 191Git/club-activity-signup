@@ -72,6 +72,16 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- Flyway：由 docker-compose 打开 SPRING_FLYWAY_ENABLED 时执行迁移 -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-mysql</artifactId>
+        </dependency>
+
         <!-- MySQL 驱动 -->
         <dependency>
             <groupId>com.mysql</groupId>

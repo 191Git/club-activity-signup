@@ -9,6 +9,7 @@ target/
 *.iml
 
 # ---------- Frontend / Node ----------
+backend/src/main/resources/static/
 node_modules/
 frontend/dist/
 frontend/.vite/

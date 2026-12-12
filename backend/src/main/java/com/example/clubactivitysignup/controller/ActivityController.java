@@ -10,6 +10,7 @@ import com.example.clubactivitysignup.service.ActivityService;
 import com.example.clubactivitysignup.service.BusinessException;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -25,6 +26,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
  */
 @Controller
 @RequestMapping("/activities")
+@Profile("!spa")
 public class ActivityController {
 
     private final ActivityService activityService;

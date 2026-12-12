@@ -6,6 +6,7 @@ import com.example.clubactivitysignup.entity.Activity;
 import com.example.clubactivitysignup.entity.User;
 import com.example.clubactivitysignup.service.ActivityService;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,6 +22,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
  */
 @Controller
 @RequestMapping("/approvals")
+@Profile("!spa")
 public class ApprovalController {
 
     private final ActivityService activityService;

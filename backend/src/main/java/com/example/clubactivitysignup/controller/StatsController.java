@@ -5,6 +5,7 @@ import com.example.clubactivitysignup.config.LoginInterceptor;
 import com.example.clubactivitysignup.entity.User;
 import com.example.clubactivitysignup.service.StatsService;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,6 +15,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
  * 数据看板控制器：仅平台管理人员（社团管理员 / 学校审批员）可访问。
  */
 @Controller
+@Profile("!spa")
 public class StatsController {
 
     private final StatsService statsService;

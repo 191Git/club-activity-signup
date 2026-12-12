@@ -1,0 +1,14 @@
+# 构建上下文排除项：不要把本地产物、密钥、依赖打进镜像
+.git
+.gitignore
+.env
+**/node_modules
+**/target
+logs
+backups
+uploads
+frontend/dist
+backend/src/main/resources/static
+*.log
+README.md
+docs

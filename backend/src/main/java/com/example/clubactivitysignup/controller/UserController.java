@@ -6,6 +6,7 @@ import com.example.clubactivitysignup.service.BusinessException;
 import com.example.clubactivitysignup.service.UserService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -21,6 +22,7 @@ import java.util.Optional;
  * 登录 / 注册 / 退出控制器。
  */
 @Controller
+@Profile("!spa")
 public class UserController {
 
     private final UserService userService;

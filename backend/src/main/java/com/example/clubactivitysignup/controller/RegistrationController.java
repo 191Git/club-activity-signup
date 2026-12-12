@@ -6,6 +6,7 @@ import com.example.clubactivitysignup.entity.User;
 import com.example.clubactivitysignup.service.BusinessException;
 import com.example.clubactivitysignup.service.RegistrationService;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,6 +21,7 @@ import java.util.List;
  * 报名控制器：报名、取消报名、我的报名。
  */
 @Controller
+@Profile("!spa")
 public class RegistrationController {
 
     private final RegistrationService registrationService;

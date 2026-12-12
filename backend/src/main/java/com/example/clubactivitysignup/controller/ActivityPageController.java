@@ -14,6 +14,7 @@ import com.example.clubactivitysignup.service.RegistrationService;
 import com.example.clubactivitysignup.service.TeamService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.data.domain.Page;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,6 +29,7 @@ import java.util.Optional;
  * 活动页面控制器：学生端浏览、详情预览，以及管理端的活动列表与表单页。
  */
 @Controller
+@Profile("!spa")
 public class ActivityPageController {
 
     private static final int PAGE_SIZE = 6;

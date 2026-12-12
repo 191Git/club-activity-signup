@@ -5,6 +5,7 @@ import com.example.clubactivitysignup.entity.ActivityCategory;
 import com.example.clubactivitysignup.entity.ActivityStatus;
 import com.example.clubactivitysignup.service.ActivityService;
 import org.springframework.data.domain.Page;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
  * 搜索页面控制器：顶部搜索框的快速检索入口（JSON 版本已拆分到 controller.api.SearchApiController）。
  */
 @Controller
+@Profile("!spa")
 public class SearchController {
 
     private static final int PAGE_SIZE = 6;

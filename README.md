@@ -402,3 +402,21 @@ cd frontend
   避免被通用兜底变成 500。
 - `P5ApiContractTest` 覆盖 admin 创建 → 提交 → school 通过 → admin 发布全流程，
   以及四类角色越权、驳回缺原因、时间区间非法等契约（事务回滚，不污染演示数据）。
+
+## 十八、部署（Docker）
+
+系统支持「一个 jar 托管整站」与 Docker 一键编排：
+
+```bash
+cp .env.example .env      # 填写 DB_PASSWORD、JWT_SECRET（至少 32 字节）
+docker compose up -d --build
+docker compose logs -f club
+```
+
+- 三阶段 Dockerfile：Node 构建前端 → Maven 打包后端（dist 进 static）→ JRE 运行
+- `SPRING_PROFILES_ACTIVE=spa`：旧页面控制器收起，前端路由统一转发 index.html
+- `SPRING_FLYWAY_ENABLED=true`：首次启动由 Flyway 执行 `db/migration` 建表与种子数据
+- 备份：`scripts/backup.sh`（数据库 + 上传目录，保留 7 天）
+
+完整步骤（Ubuntu 放行端口、安装 Docker、更新、备份恢复、常见报错）见 `docs/07-部署.md`。
+> Docker 实际运行验证待在有 Docker 的机器上执行；当前开发机仅验证了单 jar 托管路径。

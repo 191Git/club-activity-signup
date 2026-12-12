@@ -11,6 +11,7 @@ import com.example.clubactivitysignup.service.BusinessException;
 import com.example.clubactivitysignup.service.TeamService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.data.domain.Page;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,6 +29,7 @@ import java.util.List;
  */
 @Controller
 @RequestMapping("/teams")
+@Profile("!spa")
 public class TeamController {
 
     private static final int PAGE_SIZE = 8;
