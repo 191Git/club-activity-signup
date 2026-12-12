@@ -12,6 +12,7 @@
         <el-button type="primary" @click="router.push('/activities')">进入活动广场</el-button>
         <el-button v-if="userStore.role === 'ADMIN'" @click="router.push('/admin/activities')">活动管理</el-button>
         <el-button v-if="userStore.role === 'SCHOOL'" @click="router.push('/approvals')">学校审批</el-button>
+        <el-button v-if="['ADMIN', 'SCHOOL'].includes(userStore.role)" @click="router.push('/stats')">数据看板</el-button>
       </div>
     </div>
 

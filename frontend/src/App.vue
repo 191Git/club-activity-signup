@@ -12,6 +12,7 @@
           <router-link to="/activities" class="nav-item">活动广场</router-link>
           <router-link v-if="userStore.role === 'ADMIN'" to="/admin/activities" class="nav-item">活动管理</router-link>
           <router-link v-if="userStore.role === 'SCHOOL'" to="/approvals" class="nav-item">学校审批</router-link>
+          <router-link v-if="['ADMIN', 'SCHOOL'].includes(userStore.role)" to="/stats" class="nav-item">数据看板</router-link>
         </nav>
 
         <div v-if="userStore.isLoggedIn" class="user-box">
