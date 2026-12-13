@@ -1,51 +1,91 @@
 <template>
-  <div class="page">
-    <div class="card welcome">
-      <div>
-        <h2 class="title">你好，{{ userStore.displayName || '同学' }}</h2>
-        <p class="text-muted welcome-sub">
-          欢迎来到社团活动报名平台。活动广场、在线报名、活动管理与学校审批均已上线。
-        </p>
+  <div class="home">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero-inner">
+        <span class="hero-tag">校园社团 · 学校审批 · 一站式活动发布与报名</span>
+        <h1 class="hero-title">发现感兴趣的社团活动<br />一键报名，还能组队找队友</h1>
+        <div class="hero-actions">
+          <el-button class="hero-primary" size="large" @click="router.push('/activities')">浏览全部活动</el-button>
+          <el-button class="hero-ghost" size="large" @click="router.push('/activities')">组队招募</el-button>
+        </div>
       </div>
-      <div class="welcome-actions">
-        <el-tag size="small" :type="roleTagType">{{ userStore.user?.roleLabel || '-' }}</el-tag>
-        <el-button type="primary" @click="router.push('/activities')">进入活动广场</el-button>
-        <el-button v-if="userStore.role === 'ADMIN'" @click="router.push('/admin/activities')">活动管理</el-button>
-        <el-button v-if="userStore.role === 'SCHOOL'" @click="router.push('/approvals')">学校审批</el-button>
-        <el-button v-if="['ADMIN', 'SCHOOL'].includes(userStore.role)" @click="router.push('/stats')">数据看板</el-button>
+    </section>
+
+    <!-- 真实统计卡（数据来自 /api/stats/public） -->
+    <div class="page-inner stats-wrap">
+      <div class="stats">
+        <div v-for="item in statCards" :key="item.label" class="stat-card">
+          <div class="stat-value">{{ item.value }}</div>
+          <div class="stat-label">{{ item.label }}</div>
+        </div>
       </div>
     </div>
 
-    <div class="section-head">
-      <h3 class="section-title">最新活动</h3>
-      <el-button link type="primary" @click="router.push('/activities')">查看全部 →</el-button>
-    </div>
+    <!-- 三步搞定 -->
+    <section class="page-inner steps">
+      <div class="section-head">
+        <div>
+          <h2>三步搞定</h2>
+          <p class="sub">注册 → 挑活动 → 报名 / 组队</p>
+        </div>
+        <el-button v-if="!userStore.isLoggedIn" class="cta" size="large" @click="router.push('/register')">
+          免费注册
+        </el-button>
+      </div>
 
-    <div v-loading="loading" class="grid">
-      <el-card
-        v-for="item in latest"
-        :key="item.id"
-        class="latest-card"
-        shadow="hover"
-        @click="router.push(`/activities/${item.id}`)"
-      >
-        <div class="latest-top">
-          <el-tag size="small" effect="plain">{{ item.categoryLabel }}</el-tag>
-          <el-tag size="small" :type="statusType(item.status)">{{ item.statusLabel }}</el-tag>
+      <div class="step-grid">
+        <div class="step-card">
+          <span class="step-no">第一步</span>
+          <h3>注册并登录</h3>
+          <p>使用学号注册，注册成功后自动登录；账号角色由平台分配。</p>
         </div>
-        <h4 class="latest-title">{{ item.title }}</h4>
-        <div class="latest-meta">
-          <span>🕒 {{ formatRange(item.startTime, item.endTime) }}</span>
-          <span>📍 {{ item.location }}</span>
+        <div class="step-card">
+          <span class="step-no">第二步</span>
+          <h3>浏览筛选活动</h3>
+          <p>按关键词、分类、状态检索，查看剩余名额与活动详情。</p>
         </div>
-        <div class="latest-foot">
-          <span>{{ item.remainingSeats > 0 ? '剩余 ' + item.remainingSeats + ' 个名额' : '名额已满' }}</span>
-          <span>👁 {{ item.viewCount }}</span>
+        <div class="step-card">
+          <span class="step-no">第三步</span>
+          <h3>报名或组队</h3>
+          <p>在线报名、取消报名；多人活动还能发布招人消息，让同学加入你的队伍。</p>
         </div>
-      </el-card>
-    </div>
+      </div>
+    </section>
 
-    <el-empty v-if="!loading && latest.length === 0" description="暂时没有已发布的活动" />
+    <!-- 最新活动 -->
+    <section class="page-inner latest">
+      <div class="section-head">
+        <h2>最新活动</h2>
+        <el-button link type="primary" @click="router.push('/activities')">查看全部 →</el-button>
+      </div>
+
+      <div v-loading="loading" class="grid">
+        <el-card
+          v-for="item in latest"
+          :key="item.id"
+          class="latest-card"
+          shadow="hover"
+          @click="router.push(`/activities/${item.id}`)"
+        >
+          <div class="latest-top">
+            <el-tag size="small" effect="plain">{{ item.categoryLabel }}</el-tag>
+            <el-tag size="small" :type="statusType(item.status)">{{ item.statusLabel }}</el-tag>
+          </div>
+          <h4 class="latest-title">{{ item.title }}</h4>
+          <div class="latest-meta">
+            <span>🕒 {{ formatRange(item.startTime, item.endTime) }}</span>
+            <span>📍 {{ item.location }}</span>
+          </div>
+          <div class="latest-foot">
+            <span>{{ item.remainingSeats > 0 ? '剩余 ' + item.remainingSeats + ' 个名额' : '名额已满' }}</span>
+            <span>👁 {{ item.viewCount }}</span>
+          </div>
+        </el-card>
+      </div>
+
+      <el-empty v-if="!loading && latest.length === 0" description="暂时没有已发布的活动" />
+    </section>
   </div>
 </template>
 
@@ -53,6 +93,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { fetchActivities } from '../api/activity'
+import { fetchPublicStats } from '../api/stats'
 import { useUserStore } from '../stores/user'
 
 const router = useRouter()
@@ -60,17 +101,28 @@ const userStore = useUserStore()
 
 const latest = ref([])
 const loading = ref(false)
+const stats = ref({ activityCount: null, openActivityCount: null, registrationCount: null, teamCount: null })
 
-const roleTagType = computed(() => {
-  switch (userStore.role) {
-    case 'ADMIN':
-      return 'warning'
-    case 'SCHOOL':
-      return 'success'
-    default:
-      return 'info'
+const statCards = computed(() => [
+  { label: '已发布活动（场）', value: formatCount(stats.value.activityCount) },
+  { label: '正在接受报名的活动（场）', value: formatCount(stats.value.openActivityCount) },
+  { label: '累计报名（人次）', value: formatCount(stats.value.registrationCount) },
+  { label: '招募中的队伍（支）', value: formatCount(stats.value.teamCount) }
+])
+
+function formatCount(value) {
+  return value === null || value === undefined ? '-' : value
+}
+
+async function loadStats() {
+  try {
+    const res = await fetchPublicStats()
+    stats.value = res.data
+  } catch (e) {
+    console.error('加载公开统计失败', e)
+    stats.value = { activityCount: null, openActivityCount: null, registrationCount: null, teamCount: null }
   }
-})
+}
 
 async function loadLatest() {
   loading.value = true
@@ -112,64 +164,215 @@ function statusType(status) {
   }
 }
 
-onMounted(loadLatest)
+onMounted(() => {
+  loadStats()
+  loadLatest()
+})
 </script>
 
 <style scoped>
-.welcome {
+/* ---------- Hero ---------- */
+.hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(120deg, #123a5e 0%, #1f5f8b 100%);
+  color: #fff;
+  padding: 64px 20px 120px;
+}
+
+.hero::before,
+.hero::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+
+.hero::before {
+  width: 360px;
+  height: 360px;
+  right: -90px;
+  top: -120px;
+}
+
+.hero::after {
+  width: 220px;
+  height: 220px;
+  right: 180px;
+  bottom: -120px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.hero-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+.hero-tag {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 13px;
+  letter-spacing: 0.3px;
+}
+
+.hero-title {
+  margin: 20px 0 26px;
+  font-size: 40px;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+.hero-actions {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
+  gap: 14px;
 }
 
-.title {
-  margin: 0 0 6px;
-  color: #10243a;
+.hero-primary {
+  background: #fff;
+  border-color: #fff;
+  color: #123a5e;
+  font-weight: 600;
 }
 
-.welcome-sub {
-  margin: 0;
-  font-size: 13.5px;
+.hero-primary:hover {
+  background: #eef3f8;
+  border-color: #eef3f8;
+  color: #123a5e;
 }
 
-.welcome-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.hero-ghost {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.55);
+  color: #fff;
+}
+
+.hero-ghost:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: #fff;
+  color: #fff;
+}
+
+/* ---------- 统计卡 ---------- */
+.stats-wrap {
+  margin-top: -64px;
+  position: relative;
+  z-index: 2;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.stat-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 22px 24px;
+  box-shadow: 0 12px 28px rgba(18, 58, 94, 0.12);
+}
+
+.stat-value {
+  font-size: 34px;
+  font-weight: 700;
+  color: #123a5e;
+  line-height: 1.1;
+}
+
+.stat-label {
+  margin-top: 8px;
+  font-size: 13px;
+  color: #55677c;
+}
+
+/* ---------- 三步搞定 ---------- */
+.steps {
+  margin-top: 44px;
 }
 
 .section-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin: 22px 0 12px;
+  gap: 16px;
+  margin-bottom: 16px;
 }
 
-.section-title {
-  margin: 0;
+.section-head h2 {
+  margin: 0 0 4px;
+  font-size: 24px;
   color: #10243a;
-  font-size: 17px;
+}
+
+.sub {
+  margin: 0;
+  font-size: 13.5px;
+  color: #55677c;
+}
+
+.cta {
+  background: #e04a1f;
+  border-color: #e04a1f;
+  color: #fff;
+  font-weight: 600;
+}
+
+.cta:hover {
+  background: #c43f18;
+  border-color: #c43f18;
+  color: #fff;
+}
+
+.step-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.step-card {
+  background: #fff;
+  border: 1px solid #e6ebf2;
+  border-radius: 12px;
+  padding: 22px 24px;
+}
+
+.step-no {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: #e9eff6;
+  color: #2f5878;
+  font-size: 12.5px;
+}
+
+.step-card h3 {
+  margin: 14px 0 8px;
+  font-size: 18px;
+  color: #10243a;
+}
+
+.step-card p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: #55677c;
+}
+
+/* ---------- 最新活动 ---------- */
+.latest {
+  margin-top: 44px;
 }
 
 .grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  gap: 16px;
   min-height: 100px;
-}
-
-@media (max-width: 1080px) {
-  .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 720px) {
-  .grid {
-    grid-template-columns: 1fr;
-  }
 }
 
 .latest-card {
@@ -178,7 +381,7 @@ onMounted(loadLatest)
 }
 
 .latest-card :deep(.el-card__body) {
-  padding: 14px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -208,9 +411,42 @@ onMounted(loadLatest)
 .latest-foot {
   display: flex;
   justify-content: space-between;
-  border-top: 1px dashed #dce3ec;
+  border-top: 1px dashed #e6ebf2;
   padding-top: 8px;
   font-size: 12.5px;
   color: #55677c;
+}
+
+@media (max-width: 1080px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .step-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-title {
+    font-size: 32px;
+  }
+}
+
+@media (max-width: 720px) {
+  .stats,
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hero {
+    padding: 44px 20px 100px;
+  }
+
+  .hero-title {
+    font-size: 26px;
+  }
 }
 </style>

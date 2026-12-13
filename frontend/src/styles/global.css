@@ -3,18 +3,19 @@
   --club-surface: #ffffff;
   --club-text: #10243a;
   --club-muted: #55677c;
-  --club-line: #dce3ec;
+  --club-line: #e6ebf2;
   --club-brand: #123a5e;
-  --club-accent: #c63d22;
+  --club-brand-2: #1f5f8b;
+  --club-accent: #e04a1f;
 
-  /* 让 Element Plus 主色与站点配色一致（珊瑚红） */
-  --el-color-primary: #c63d22;
-  --el-color-primary-light-3: #d4694f;
-  --el-color-primary-light-5: #e29a86;
-  --el-color-primary-light-7: #f0cbc0;
-  --el-color-primary-light-8: #f7e2dc;
-  --el-color-primary-light-9: #fbeee9;
-  --el-color-primary-dark-2: #a8321b;
+  /* Element Plus 主色与站点深蓝保持一致 */
+  --el-color-primary: #123a5e;
+  --el-color-primary-light-3: #2f5878;
+  --el-color-primary-light-5: #5b7d99;
+  --el-color-primary-light-7: #8fa8bb;
+  --el-color-primary-light-8: #b3c4d3;
+  --el-color-primary-light-9: #e7edf3;
+  --el-color-primary-dark-2: #0d2b46;
 }
 
 * {
@@ -31,6 +32,13 @@ body {
 .page {
   max-width: 1120px;
   margin: 0 auto;
+  padding: 24px 20px;
+}
+
+.page-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 20px;
 }
 
 .card {

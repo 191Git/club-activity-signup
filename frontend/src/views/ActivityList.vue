@@ -73,10 +73,12 @@
 
 <script setup>
 import { onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { fetchActivities } from '../api/activity'
 
 const router = useRouter()
+const route = useRoute()
+const initialKeyword = typeof route.query.keyword === 'string' ? route.query.keyword : ''
 
 const categories = [
   { value: 'LECTURE', label: '学术讲座' },
@@ -89,7 +91,7 @@ const categories = [
 ]
 
 const activities = ref([])
-const keyword = ref('')
+const keyword = ref(initialKeyword)
 const category = ref('')
 const page = ref(1)
 const pageSize = ref(6)
