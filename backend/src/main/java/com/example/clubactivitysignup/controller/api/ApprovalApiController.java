@@ -28,7 +28,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/api/approvals")
-@PreAuthorize("hasRole('SCHOOL')")
+@PreAuthorize("hasAnyRole('SCHOOL', 'SUPER_ADMIN')")
 public class ApprovalApiController {
 
     private final ActivityService activityService;

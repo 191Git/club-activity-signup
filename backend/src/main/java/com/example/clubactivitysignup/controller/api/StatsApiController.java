@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/stats")
-@PreAuthorize("hasAnyRole('ADMIN','SCHOOL')")
+@PreAuthorize("hasAnyRole('ADMIN', 'SCHOOL', 'SUPER_ADMIN')")
 public class StatsApiController {
 
     private final StatsService statsService;

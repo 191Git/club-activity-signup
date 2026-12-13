@@ -1,20 +1,20 @@
 <template>
-  <div class="page">
+  <div class="detail">
     <el-page-header class="back" @back="router.back()" content="活动详情" />
 
-    <div v-loading="loading">
+    <div v-loading="loading" class="detail-wrap">
       <template v-if="detail">
+        <!-- 热度角标：在 hero 之外 -->
+        <div class="heat-badge" :class="'heat-' + detail.heatLevel" :title="'热度：' + detail.heatLevel">
+          🔥 {{ heatLabel }}
+        </div>
+
         <div class="hero">
-          <div class="hero-tags">
-            <el-tag size="small" effect="plain">{{ detail.categoryLabel }}</el-tag>
-            <el-tag size="small" :type="statusType(detail.status)">{{ detail.statusLabel }}</el-tag>
-            <span class="heat" :class="'heat-' + detail.heatLevel">🔥 {{ heatLabel }}</span>
+          <div class="hero-title-row">
+            <h1 class="hero-title">{{ detail.title }}</h1>
+            <el-tag size="small" class="status-tag" :type="statusType(detail.status)">{{ detail.statusLabel }}</el-tag>
           </div>
-          <h1 class="hero-title">{{ detail.title }}</h1>
           <div class="hero-meta">
-            <span>🏛 {{ detail.organizer }}</span>
-            <span>📍 {{ detail.location }}</span>
-            <span>🕒 {{ formatRange(detail.startTime, detail.endTime) }}</span>
             <span>👁 {{ detail.viewCount }} 次浏览</span>
           </div>
         </div>
@@ -24,14 +24,13 @@
             <el-card shadow="never" class="block">
               <h3 class="block-title">活动信息</h3>
               <div class="info-grid">
-                <div><span class="label">活动分类</span><span>{{ detail.categoryLabel }}</span></div>
-                <div><span class="label">主办社团</span><span>{{ detail.organizer }}</span></div>
+                <div><span class="label">活动地点</span><span>{{ detail.location }}</span></div>
                 <div><span class="label">开始时间</span><span>{{ formatTime(detail.startTime) }}</span></div>
                 <div><span class="label">结束时间</span><span>{{ formatTime(detail.endTime) }}</span></div>
-                <div><span class="label">活动地点</span><span>{{ detail.location }}</span></div>
+                <div><span class="label">主办社团</span><span>{{ detail.organizer }}</span></div>
                 <div><span class="label">报名名额</span><span>{{ detail.registeredCount }} / {{ detail.capacity }} 人</span></div>
                 <div><span class="label">提交人</span><span>{{ detail.applicantName || '-' }}</span></div>
-                <div><span class="label">审批状态</span><span>{{ detail.approvalStatusLabel }}</span></div>
+                <div v-if="!canSignup"><span class="label">审批状态</span><span>{{ detail.approvalStatusLabel }}</span></div>
               </div>
             </el-card>
 
@@ -39,6 +38,25 @@
               <h3 class="block-title">活动简介</h3>
               <p v-if="detail.description" class="description">{{ detail.description }}</p>
               <p v-else class="text-muted">主办方暂未填写活动简介。</p>
+            </el-card>
+
+            <el-card shadow="never" class="block">
+              <h3 class="block-title">本活动的组队招募</h3>
+              <div v-if="teamsLoading" class="text-muted">加载中…</div>
+              <div v-else-if="teams.length === 0" class="text-muted">暂无组队</div>
+              <div v-else class="team-list">
+                <div v-for="team in teams" :key="team.id" class="team-item">
+                  <div class="team-top">
+                    <span class="team-title">{{ team.title }}</span>
+                    <el-tag size="small" effect="plain">{{ team.statusLabel }}</el-tag>
+                  </div>
+                  <p class="team-desc">{{ team.description || '队长暂未填写招募说明。' }}</p>
+                  <div class="team-meta">
+                    <span>已加入 {{ team.memberCount }} / {{ team.neededCount }} 人</span>
+                    <span>还差 {{ team.remaining }} 人</span>
+                  </div>
+                </div>
+              </div>
             </el-card>
           </div>
 
@@ -110,7 +128,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { fetchActivity } from '../api/activity'
+import { fetchActivity, fetchActivityTeams, reportView } from '../api/activity'
 import { cancelRegistration, fetchMyRegistrations, signup } from '../api/registration'
 import { useUserStore } from '../stores/user'
 
@@ -121,11 +139,17 @@ const userStore = useUserStore()
 const activityId = Number(route.params.id)
 const detail = ref(null)
 const myRegistration = ref(null)
+const teams = ref([])
 const loading = ref(false)
+const teamsLoading = ref(false)
 const submitting = ref(false)
 let viewTimer = null
 
 const isClosed = computed(() => ['FINISHED', 'CANCELLED'].includes(detail.value?.status))
+const canSignup = computed(() => {
+  if (!detail.value || isClosed.value) return false
+  return !['FINISHED', 'CANCELLED'].includes(detail.value.status)
+})
 const percent = computed(() => {
   if (!detail.value || !detail.value.capacity) return 0
   return Math.min(100, Math.round((detail.value.registeredCount * 100) / detail.value.capacity))
@@ -164,6 +188,18 @@ async function loadMyRegistration() {
     myRegistration.value = (res.data || []).find((item) => item.activityId === activityId) || null
   } catch (e) {
     myRegistration.value = null
+  }
+}
+
+async function loadTeams() {
+  teamsLoading.value = true
+  try {
+    const res = await fetchActivityTeams(activityId)
+    teams.value = res.data || []
+  } catch (e) {
+    teams.value = []
+  } finally {
+    teamsLoading.value = false
   }
 }
 
@@ -211,14 +247,6 @@ function formatTime(value) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
-function formatRange(start, end) {
-  if (!start) return '-'
-  const s = new Date(start)
-  const e = end ? new Date(end) : null
-  const head = `${pad(s.getMonth() + 1)}-${pad(s.getDate())} ${pad(s.getHours())}:${pad(s.getMinutes())}`
-  return e ? `${head} ~ ${pad(e.getHours())}:${pad(e.getMinutes())}` : head
-}
-
 function statusType(status) {
   switch (status) {
     case 'NOT_STARTED':
@@ -235,9 +263,18 @@ function statusType(status) {
 onMounted(async () => {
   await loadDetail()
   await loadMyRegistration()
-  // 停留 5 秒计一次浏览（只调用一次，卸载时清理）
-  viewTimer = window.setTimeout(() => {
-    fetch('/api/activities/' + activityId + '/view', { method: 'POST' }).catch(() => {})
+  loadTeams()
+
+  const viewKey = 'view_counted_' + activityId
+  viewTimer = window.setTimeout(async () => {
+    if (sessionStorage.getItem(viewKey)) return
+    try {
+      await reportView(activityId)
+      sessionStorage.setItem(viewKey, '1')
+      if (detail.value) detail.value.viewCount = (detail.value.viewCount || 0) + 1
+    } catch (e) {
+      // 浏览计数失败不影响页面
+    }
   }, 5000)
 })
 
@@ -251,42 +288,67 @@ onUnmounted(() => {
   margin-bottom: 14px;
 }
 
-.hero {
-  background: #123a5e;
-  color: #fff;
-  border-radius: 14px;
-  padding: 22px 24px;
+.detail-wrap {
+  position: relative;
 }
 
-.hero-tags {
+/* hero 外的热度角标 */
+.heat-badge {
+  position: absolute;
+  top: -6px;
+  right: 0;
+  z-index: 3;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid #e6ebf2;
+  box-shadow: 0 8px 18px rgba(18, 58, 94, 0.12);
+  font-size: 13px;
+  color: #c2410c;
+}
+
+.heat-hot {
+  color: #b42318;
+  font-weight: 600;
+}
+
+.heat-warm {
+  color: #c2410c;
+}
+
+.hero {
+  background: linear-gradient(120deg, #123a5e, #1f5f8b);
+  color: #fff;
+  border-radius: 14px;
+  padding: 26px 24px;
+}
+
+.hero-title-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 .hero-title {
-  margin: 10px 0 8px;
-  font-size: 24px;
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.35;
+}
+
+.status-tag {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.5);
+  color: #fff;
 }
 
 .hero-meta {
   display: flex;
   gap: 18px;
   flex-wrap: wrap;
+  margin-top: 10px;
   font-size: 13px;
   color: rgba(255, 255, 255, 0.86);
-}
-
-.heat-hot {
-  font-size: 18px;
-}
-
-.heat-warm {
-  color: #ffd8b0;
-}
-
-.heat-cool {
-  color: #ffc9bd;
 }
 
 .content-grid {
@@ -333,6 +395,45 @@ onUnmounted(() => {
   line-height: 1.8;
   color: #10243a;
   font-size: 14px;
+}
+
+/* 组队区块 */
+.team-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.team-item {
+  border: 1px solid #e6ebf2;
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.team-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.team-title {
+  font-weight: 600;
+  color: #10243a;
+}
+
+.team-desc {
+  margin: 6px 0;
+  font-size: 13px;
+  color: #55677c;
+  line-height: 1.5;
+}
+
+.team-meta {
+  display: flex;
+  gap: 16px;
+  font-size: 12.5px;
+  color: #2f5878;
 }
 
 .seats-big {

@@ -3,7 +3,7 @@
     <div class="list-head">
       <div>
         <h2 class="title">活动广场</h2>
-        <p class="text-muted">按关键词与分类筛选，点击标题查看详情并报名</p>
+        <p class="text-muted">按状态分区展示：即将开始 / 进行中 / 已结束；支持关键词与分类筛选</p>
       </div>
       <div class="filters">
         <el-input
@@ -21,58 +21,57 @@
       </div>
     </div>
 
-    <div v-loading="loading" class="grid">
-      <el-card
-        v-for="item in activities"
-        :key="item.id"
-        class="activity-card"
-        shadow="hover"
-        @click="goDetail(item.id)"
-      >
-        <div class="card-top">
-          <el-tag size="small" effect="plain">{{ item.categoryLabel }}</el-tag>
-          <div class="card-right">
-            <span class="heat" :class="'heat-' + item.heatLevel" :title="'热度：' + item.heatLevel">🔥</span>
-            <el-tag size="small" :type="statusType(item.status)">{{ item.statusLabel }}</el-tag>
+    <section v-for="group in groups" :key="group.key" class="group">
+      <div class="group-head">
+        <h3>{{ group.title }}</h3>
+        <span class="group-count">{{ group.items.length }} 场</span>
+      </div>
+
+      <div v-loading="group.loading" class="grid">
+        <article
+          v-for="item in group.items"
+          :key="item.id"
+          class="activity-card"
+          @click="goDetail(item.id)"
+        >
+          <div class="card-body">
+            <div class="card-top">
+              <el-tag size="small" effect="plain">{{ item.categoryLabel }}</el-tag>
+              <el-tag size="small" :type="statusType(item.status)">{{ item.statusLabel }}</el-tag>
+            </div>
+
+            <h3 class="card-title">{{ item.title }}</h3>
+
+            <div class="meta">
+              <span>🏛 {{ item.organizer }}</span>
+              <span>📍 {{ item.location }}</span>
+              <span>🕒 {{ formatRange(item.startTime, item.endTime) }}</span>
+            </div>
+
+            <p class="desc">{{ item.descriptionExcerpt }}</p>
+
+            <div class="card-foot">
+              <span class="seats" :class="{ full: item.remainingSeats <= 0 }">
+                {{ item.remainingSeats > 0 ? '剩余 ' + item.remainingSeats + ' 个名额' : '名额已满' }}
+              </span>
+              <span class="view-count">👁 {{ item.viewCount }}</span>
+            </div>
           </div>
-        </div>
+        </article>
 
-        <h3 class="card-title">{{ item.title }}</h3>
-
-        <div class="meta">
-          <span>🏛 {{ item.organizer }}</span>
-          <span>📍 {{ item.location }}</span>
-          <span>🕒 {{ formatRange(item.startTime, item.endTime) }}</span>
-        </div>
-
-        <p class="desc">{{ item.descriptionExcerpt }}</p>
-
-        <div class="card-foot">
-          <span class="seats" :class="{ full: item.remainingSeats <= 0 }">
-            {{ item.remainingSeats > 0 ? '剩余 ' + item.remainingSeats + ' 个名额' : '名额已满' }}
-          </span>
-          <span class="view-count">👁 {{ item.viewCount }}</span>
-        </div>
-      </el-card>
-    </div>
-
-    <el-empty v-if="!loading && activities.length === 0" description="没有找到符合条件的活动" />
-
-    <div class="pager" v-if="total > 0">
-      <el-pagination
-        background
-        layout="prev, pager, next, total"
-        :page-size="pageSize"
-        :current-page="page"
-        :total="total"
-        @current-change="handlePageChange"
-      />
-    </div>
+        <el-empty
+          v-if="!group.loading && group.items.length === 0"
+          description="暂无活动"
+          :image-size="60"
+          class="empty"
+        />
+      </div>
+    </section>
   </div>
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { fetchActivities } from '../api/activity'
 
@@ -90,38 +89,47 @@ const categories = [
   { value: 'OTHER', label: '其他' }
 ]
 
-const activities = ref([])
+// 后端 /api/activities 支持 status 参数；分段后每段各取前 6 条，不再使用全局分页器
+const groups = reactive([
+  { key: 'NOT_STARTED', title: '即将开始', items: [], loading: false },
+  { key: 'ONGOING', title: '进行中', items: [], loading: false },
+  { key: 'FINISHED', title: '已结束', items: [], loading: false }
+])
+
 const keyword = ref(initialKeyword)
 const category = ref('')
-const page = ref(1)
-const pageSize = ref(6)
-const total = ref(0)
 const loading = ref(false)
 
-async function load() {
-  loading.value = true
+async function loadGroup(group) {
+  group.loading = true
   try {
     const res = await fetchActivities({
-      page: page.value - 1,
-      size: pageSize.value,
+      page: 0,
+      size: 6,
+      status: group.key,
       keyword: keyword.value || undefined,
       category: category.value || undefined
     })
-    activities.value = res.data.content
-    total.value = res.data.totalElements
+    group.items = res.data.content
+  } catch (e) {
+    group.items = []
+    console.error('加载活动失败', group.key, e)
+  } finally {
+    group.loading = false
+  }
+}
+
+async function loadAll() {
+  loading.value = true
+  try {
+    await Promise.all(groups.map(loadGroup))
   } finally {
     loading.value = false
   }
 }
 
 function handleSearch() {
-  page.value = 1
-  load()
-}
-
-function handlePageChange(next) {
-  page.value = next
-  load()
+  loadAll()
 }
 
 function goDetail(id) {
@@ -154,7 +162,7 @@ function formatRange(start, end) {
   return `${head} ~ ${pad(e.getHours())}:${pad(e.getMinutes())}`
 }
 
-onMounted(load)
+onMounted(loadAll)
 </script>
 
 <style scoped>
@@ -163,7 +171,7 @@ onMounted(load)
   justify-content: space-between;
   align-items: flex-end;
   gap: 16px;
-  margin-bottom: 18px;
+  margin-bottom: 22px;
   flex-wrap: wrap;
 }
 
@@ -176,6 +184,30 @@ onMounted(load)
   display: flex;
   gap: 10px;
   align-items: center;
+}
+
+.group {
+  margin-bottom: 30px;
+}
+
+.group-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding-left: 12px;
+  border-left: 4px solid #e04a1f;
+}
+
+.group-head h3 {
+  margin: 0;
+  font-size: 19px;
+  color: #10243a;
+}
+
+.group-count {
+  font-size: 12.5px;
+  color: #55677c;
 }
 
 .grid {
@@ -197,17 +229,51 @@ onMounted(load)
   }
 }
 
+/* 卡片：本地风景图 + 深色遮罩，文字浮在上层 */
 .activity-card {
+  position: relative;
   cursor: pointer;
-  border-radius: 12px;
+  border-radius: 14px;
+  overflow: hidden;
+  min-height: 310px;
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(18, 58, 94, 0.16);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
-.activity-card :deep(.el-card__body) {
-  padding: 16px;
+.activity-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 30px rgba(18, 58, 94, 0.24);
+}
+
+.activity-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url('../assets/landscape.jpg') center / cover no-repeat;
+  opacity: 0.5;
+  transition: transform 0.5s ease;
+}
+
+.activity-card:hover::before {
+  transform: scale(1.04);
+}
+
+.activity-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(8, 24, 40, 0.35) 0%, rgba(8, 24, 40, 0.78) 100%);
+}
+
+.card-body {
+  position: relative;
+  z-index: 1;
+  padding: 18px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  height: 100%;
+  gap: 9px;
+  min-height: 310px;
 }
 
 .card-top {
@@ -216,36 +282,18 @@ onMounted(load)
   align-items: center;
 }
 
-.card-right {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.heat {
-  font-size: 16px;
-  line-height: 1;
-}
-
-.heat-hot {
-  font-size: 20px;
-  filter: drop-shadow(0 1px 3px rgba(217, 45, 32, 0.5));
-}
-
-.heat-warm {
-  color: #d9480f;
-}
-
-.heat-cool {
-  color: #e46a55;
-  opacity: 0.85;
+.card-top :deep(.el-tag) {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #fff;
 }
 
 .card-title {
   margin: 2px 0 0;
-  font-size: 16px;
-  color: #10243a;
+  font-size: 18px;
   line-height: 1.4;
+  color: #fff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
 }
 
 .meta {
@@ -253,13 +301,13 @@ onMounted(load)
   flex-direction: column;
   gap: 3px;
   font-size: 12.5px;
-  color: #55677c;
+  color: rgba(255, 255, 255, 0.86);
 }
 
 .desc {
   margin: 0;
   font-size: 13px;
-  color: #55677c;
+  color: rgba(255, 255, 255, 0.82);
   line-height: 1.55;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -273,18 +321,19 @@ onMounted(load)
   justify-content: space-between;
   align-items: center;
   font-size: 12.5px;
-  color: #55677c;
-  border-top: 1px dashed #dce3ec;
-  padding-top: 8px;
+  color: rgba(255, 255, 255, 0.9);
+  border-top: 1px dashed rgba(255, 255, 255, 0.35);
+  padding-top: 9px;
 }
 
 .seats.full {
-  color: #b42318;
+  color: #ffb4a8;
 }
 
-.pager {
-  margin-top: 20px;
-  display: flex;
-  justify-content: center;
+.empty {
+  grid-column: 1 / -1;
+  background: #fff;
+  border-radius: 14px;
+  padding: 10px 0;
 }
 </style>

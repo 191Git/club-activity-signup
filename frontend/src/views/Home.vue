@@ -5,10 +5,6 @@
       <div class="hero-inner">
         <span class="hero-tag">校园社团 · 学校审批 · 一站式活动发布与报名</span>
         <h1 class="hero-title">发现感兴趣的社团活动<br />一键报名，还能组队找队友</h1>
-        <div class="hero-actions">
-          <el-button class="hero-primary" size="large" @click="router.push('/activities')">浏览全部活动</el-button>
-          <el-button class="hero-ghost" size="large" @click="router.push('/activities')">组队招募</el-button>
-        </div>
       </div>
     </section>
 
@@ -23,7 +19,7 @@
     </div>
 
     <!-- 三步搞定 -->
-    <section class="page-inner steps">
+    <section v-if="!userStore.isLoggedIn" class="page-inner steps">
       <div class="section-head">
         <div>
           <h2>三步搞定</h2>
@@ -50,6 +46,38 @@
           <h3>报名或组队</h3>
           <p>在线报名、取消报名；多人活动还能发布招人消息，让同学加入你的队伍。</p>
         </div>
+      </div>
+    </section>
+
+    <!-- 已登录：角色快捷入口（三步引导仅游客可见） -->
+    <section v-else class="page-inner quick">
+      <div class="section-head">
+        <div>
+          <h2>快捷入口</h2>
+          <p class="sub">{{ userStore.user?.roleLabel || '' }}可用的功能入口</p>
+        </div>
+      </div>
+      <div class="quick-grid">
+        <button class="quick-card" @click="router.push('/activities')">
+          <span class="quick-icon">🎪</span>
+          <span class="quick-title">活动广场</span>
+          <span class="quick-desc">浏览活动与组队信息</span>
+        </button>
+        <button v-if="canManage" class="quick-card" @click="router.push('/admin/activities')">
+          <span class="quick-icon">🗂</span>
+          <span class="quick-title">活动管理</span>
+          <span class="quick-desc">新建、提交审批与发布</span>
+        </button>
+        <button v-if="canApprove" class="quick-card" @click="router.push('/approvals')">
+          <span class="quick-icon">✅</span>
+          <span class="quick-title">学校审批</span>
+          <span class="quick-desc">通过或驳回活动申请</span>
+        </button>
+        <button v-if="canViewStats" class="quick-card" @click="router.push('/stats')">
+          <span class="quick-icon">📊</span>
+          <span class="quick-title">数据看板</span>
+          <span class="quick-desc">报名与活动统计</span>
+        </button>
       </div>
     </section>
 
@@ -102,6 +130,10 @@ const userStore = useUserStore()
 const latest = ref([])
 const loading = ref(false)
 const stats = ref({ activityCount: null, openActivityCount: null, registrationCount: null, teamCount: null })
+
+const canManage = computed(() => ['ADMIN', 'SUPER_ADMIN'].includes(userStore.role))
+const canApprove = computed(() => ['SCHOOL', 'SUPER_ADMIN'].includes(userStore.role))
+const canViewStats = computed(() => ['ADMIN', 'SCHOOL', 'SUPER_ADMIN'].includes(userStore.role))
 
 const statCards = computed(() => [
   { label: '已发布活动（场）', value: formatCount(stats.value.activityCount) },
@@ -227,34 +259,54 @@ onMounted(() => {
   font-weight: 700;
 }
 
-.hero-actions {
+/* ---------- 已登录快捷入口 ---------- */
+.quick {
+  margin-top: 44px;
+}
+
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.quick-card {
   display: flex;
-  gap: 14px;
-}
-
-.hero-primary {
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
   background: #fff;
-  border-color: #fff;
-  color: #123a5e;
+  border: 1px solid #e6ebf2;
+  border-radius: 12px;
+  padding: 20px;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.quick-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 26px rgba(18, 58, 94, 0.12);
+}
+
+.quick-icon {
+  font-size: 22px;
+}
+
+.quick-title {
+  font-size: 16px;
   font-weight: 600;
-}
-
-.hero-primary:hover {
-  background: #eef3f8;
-  border-color: #eef3f8;
   color: #123a5e;
 }
 
-.hero-ghost {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.55);
-  color: #fff;
+.quick-desc {
+  font-size: 12.5px;
+  color: #55677c;
 }
 
-.hero-ghost:hover {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: #fff;
-  color: #fff;
+@media (max-width: 1080px) {
+  .quick-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* ---------- 统计卡 ---------- */
@@ -266,8 +318,10 @@ onMounted(() => {
 
 .stats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
+  max-width: 760px;
+  margin: 0 auto;
 }
 
 .stat-card {

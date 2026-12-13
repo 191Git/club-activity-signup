@@ -25,19 +25,19 @@ const routes = [
     path: '/admin/activities',
     name: 'admin-activities',
     component: () => import('../views/ActivityManage.vue'),
-    meta: { requiresAuth: true, roles: ['ADMIN'] }
+    meta: { requiresAuth: true, roles: ['ADMIN', 'SUPER_ADMIN'] }
   },
   {
     path: '/approvals',
     name: 'approvals',
     component: () => import('../views/ApprovalCenter.vue'),
-    meta: { requiresAuth: true, roles: ['SCHOOL'] }
+    meta: { requiresAuth: true, roles: ['SCHOOL', 'SUPER_ADMIN'] }
   },
   {
     path: '/stats',
     name: 'stats',
     component: () => import('../views/StatsDashboard.vue'),
-    meta: { requiresAuth: true, roles: ['ADMIN', 'SCHOOL'] }
+    meta: { requiresAuth: true, roles: ['ADMIN', 'SCHOOL', 'SUPER_ADMIN'] }
   },
   {
     path: '/register',

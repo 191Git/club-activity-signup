@@ -10,10 +10,10 @@
         <nav class="nav">
           <router-link to="/" class="nav-item">首页</router-link>
           <router-link to="/activities" class="nav-item">活动广场</router-link>
-          <router-link to="/activities" class="nav-item">组队招募</router-link>
-          <router-link v-if="['ADMIN', 'SCHOOL'].includes(userStore.role)" to="/stats" class="nav-item">数据看板</router-link>
-          <router-link v-if="userStore.role === 'ADMIN'" to="/admin/activities" class="nav-item">活动管理</router-link>
-          <router-link v-if="userStore.role === 'SCHOOL'" to="/approvals" class="nav-item">学校审批</router-link>
+          <router-link v-if="userStore.isLoggedIn && userStore.role !== 'STUDENT'" to="/activities" class="nav-item">组队招募</router-link>
+          <router-link v-if="canViewStats" to="/stats" class="nav-item">数据看板</router-link>
+          <router-link v-if="canManage" to="/admin/activities" class="nav-item">活动管理</router-link>
+          <router-link v-if="canApprove" to="/approvals" class="nav-item">学校审批</router-link>
         </nav>
 
         <form class="search" @submit.prevent="onSearch">
@@ -48,6 +48,9 @@ import { useUserStore } from './stores/user'
 const router = useRouter()
 const userStore = useUserStore()
 const keyword = ref('')
+const canManage = computed(() => ['ADMIN', 'SUPER_ADMIN'].includes(userStore.role))
+const canApprove = computed(() => ['SCHOOL', 'SUPER_ADMIN'].includes(userStore.role))
+const canViewStats = computed(() => ['ADMIN', 'SCHOOL', 'SUPER_ADMIN'].includes(userStore.role))
 
 const roleTagType = computed(() => {
   switch (userStore.role) {
