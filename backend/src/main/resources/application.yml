@@ -39,6 +39,12 @@ spring:
     resources:
       static-locations: classpath:/static/
 
+  servlet:
+    multipart:
+      # 容器层放宽到 5MB，业务层仍由 FileStorageService 限制为 1MB
+      max-file-size: 5MB
+      max-request-size: 6MB
+
   # Flyway 默认关闭；仅 docker-compose 中 SPRING_FLYWAY_ENABLED=true 时启用
   flyway:
     enabled: ${SPRING_FLYWAY_ENABLED:false}

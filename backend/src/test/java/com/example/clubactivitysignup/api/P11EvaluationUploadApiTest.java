@@ -7,11 +7,17 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -43,6 +49,15 @@ class P11EvaluationUploadApiTest {
     private static String evalBody(int rating, String content) {
         return "{\"rating\":" + rating + ",\"content\":\"" + content + "\",\"isAnonymous\":false}";
     }
+
+    private static byte[] pngBytes(int totalLength) {
+        byte[] data = new byte[totalLength];
+        byte[] magic = {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
+        System.arraycopy(magic, 0, data, 0, magic.length);
+        return data;
+    }
+
+    // ---------------- 评价 ----------------
 
     @Test
     void anonymousCanListEvaluationsWithoutSensitiveFields() throws Exception {
@@ -121,5 +136,58 @@ class P11EvaluationUploadApiTest {
                 .andExpect(jsonPath("$.data.size").value(5))
                 .andExpect(jsonPath("$.data.content").isArray())
                 .andExpect(jsonPath("$.data.totalElements").isNumber());
+    }
+
+    // ---------------- 上传 ----------------
+
+    @Test
+    void fakeImageWithJpgExtensionIsRejected() throws Exception {
+        String token = login("zhangsan");
+        MockMultipartFile file = new MockMultipartFile("file", "fake.jpg", "image/jpeg",
+                "this is not an image".getBytes());
+
+        mockMvc.perform(multipart("/api/activities/1/attachments").file(file)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(400));
+    }
+
+    @Test
+    void oversizeImageIsRejected() throws Exception {
+        String token = login("zhangsan");
+        MockMultipartFile file = new MockMultipartFile("file", "big.png", "image/png",
+                pngBytes(1024 * 1024 + 1));
+
+        mockMvc.perform(multipart("/api/activities/1/attachments").file(file)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(400));
+    }
+
+    @Test
+    void validPngIsAcceptedAndStored() throws Exception {
+        String token = login("zhangsan");
+        MockMultipartFile file = new MockMultipartFile("file", "cover.png", "image/png", pngBytes(64));
+
+        String body = mockMvc.perform(multipart("/api/activities/1/attachments").file(file)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.url").value(org.hamcrest.Matchers.startsWith("/uploads/")))
+                .andReturn().getResponse().getContentAsString();
+
+        String storedName = objectMapper.readTree(body).path("data").path("storedName").asText();
+        Path stored = Paths.get("storage", "uploads", storedName);
+        assertThat(Files.exists(stored)).isTrue();
+        Files.deleteIfExists(stored);
+    }
+
+    @Test
+    void anonymousCannotUpload() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("file", "cover.png", "image/png", pngBytes(64));
+
+        mockMvc.perform(multipart("/api/activities/1/attachments").file(file))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(1002));
     }
 }
