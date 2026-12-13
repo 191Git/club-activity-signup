@@ -25,6 +25,8 @@ public class SpaForwardController {
             "/teams",
             "/teams/**",
             "/search",
+            "/reports",
+            "/messages",
             "/manage/**"
     })
     public String forwardToIndex() {

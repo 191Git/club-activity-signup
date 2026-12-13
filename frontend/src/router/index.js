@@ -40,6 +40,18 @@ const routes = [
     meta: { requiresAuth: true, roles: ['ADMIN', 'SCHOOL', 'SUPER_ADMIN'] }
   },
   {
+    path: '/reports',
+    name: 'reports',
+    component: () => import('../views/ReportCenter.vue'),
+    meta: { requiresAuth: true, roles: ['ADMIN', 'SCHOOL', 'SUPER_ADMIN'] }
+  },
+  {
+    path: '/messages',
+    name: 'messages',
+    component: () => import('../views/MessageCenter.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
     path: '/register',
     name: 'register',
     component: () => import('../views/Register.vue')

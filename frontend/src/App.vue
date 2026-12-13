@@ -11,6 +11,8 @@
           <router-link to="/" class="nav-item">首页</router-link>
           <router-link to="/activities" class="nav-item">活动广场</router-link>
           <router-link v-if="userStore.isLoggedIn && userStore.role !== 'STUDENT'" to="/activities" class="nav-item">组队招募</router-link>
+          <router-link v-if="userStore.isLoggedIn" to="/messages" class="nav-item">我的私信</router-link>
+          <router-link v-if="canModerate" to="/reports" class="nav-item">举报管理</router-link>
           <router-link v-if="canViewStats" to="/stats" class="nav-item">数据看板</router-link>
           <router-link v-if="canManage" to="/admin/activities" class="nav-item">活动管理</router-link>
           <router-link v-if="canApprove" to="/approvals" class="nav-item">学校审批</router-link>
@@ -51,6 +53,7 @@ const keyword = ref('')
 const canManage = computed(() => ['ADMIN', 'SUPER_ADMIN'].includes(userStore.role))
 const canApprove = computed(() => ['SCHOOL', 'SUPER_ADMIN'].includes(userStore.role))
 const canViewStats = computed(() => ['ADMIN', 'SCHOOL', 'SUPER_ADMIN'].includes(userStore.role))
+const canModerate = computed(() => ['ADMIN', 'SCHOOL', 'SUPER_ADMIN'].includes(userStore.role))
 
 const roleTagType = computed(() => {
   switch (userStore.role) {

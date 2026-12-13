@@ -9,6 +9,10 @@
           🔥 {{ heatLabel }}
         </div>
 
+        <div class="detail-actions">
+          <el-button v-if="userStore.isLoggedIn" plain @click="router.push('/messages')">我的私信</el-button>
+        </div>
+
         <div class="hero">
           <div class="hero-title-row">
             <h1 class="hero-title">{{ detail.title }}</h1>
@@ -38,6 +42,63 @@
               <h3 class="block-title">活动简介</h3>
               <p v-if="detail.description" class="description">{{ detail.description }}</p>
               <p v-else class="text-muted">主办方暂未填写活动简介。</p>
+            </el-card>
+
+            <el-card shadow="never" class="block">
+              <h3 class="block-title">活动掠影（示意图）</h3>
+              <div class="gallery">
+                <img v-for="(img, i) in gallery" :key="i" :src="img" :alt="'活动示意图 ' + (i + 1)" />
+              </div>
+              <p class="text-muted small">当前为本地示意图，真实用户上传的图片 / 视频 / 动图将在后续版本开放。</p>
+            </el-card>
+
+            <el-card shadow="never" class="block">
+              <h3 class="block-title">讨论区</h3>
+              <div v-if="comments.length === 0" class="text-muted empty-comment">还没有留言，来抢沙发～</div>
+              <div v-else class="comment-list">
+                <div v-for="comment in comments" :key="comment.id" class="comment-item">
+                  <div class="comment-top">
+                    <span class="comment-nick">{{ comment.nickname }}</span>
+                    <el-tag v-if="comment.staffLabel" size="small" type="success">{{ comment.staffLabel }}</el-tag>
+                    <span class="comment-time">{{ comment.createdAtText }}</span>
+                  </div>
+                  <p class="comment-content">{{ comment.content }}</p>
+                  <div v-if="userStore.isLoggedIn && !comment.mine" class="comment-actions">
+                    <el-button link size="small" @click="dmComment(comment)">私信</el-button>
+                    <el-button link size="small" type="danger" @click="reportCommentAction(comment)">举报</el-button>
+                  </div>
+                </div>
+              </div>
+
+              <div v-if="userStore.isLoggedIn" class="comment-form">
+                <el-input
+                  v-model="commentText"
+                  type="textarea"
+                  :rows="2"
+                  maxlength="500"
+                  show-word-limit
+                  placeholder="友善发言，匿名展示"
+                />
+                <el-button type="primary" :loading="commentSending" @click="submitComment">发表留言</el-button>
+              </div>
+              <p v-else class="text-muted login-tip">登录后参与讨论</p>
+            </el-card>
+
+            <el-card shadow="never" class="block">
+              <h3 class="block-title">为活动打 call</h3>
+              <div class="celebrate-row">
+                <el-button class="wish-btn" @click="onCelebration('WISH')">
+                  期待中 🌱 <span class="count">{{ counts.wishClicks }}</span>
+                </el-button>
+                <el-tooltip :disabled="canCelebrate" content="活动结束后可撒花" placement="top">
+                  <span>
+                    <el-button class="celeb-btn" :disabled="!canCelebrate" @click="onCelebration('CELEBRATE')">
+                      完美撒花 🌸 <span class="count">{{ counts.celebrateClicks }}</span>
+                    </el-button>
+                  </span>
+                </el-tooltip>
+              </div>
+              <p v-if="!canCelebrate" class="text-muted small">活动结束后可撒花</p>
             </el-card>
 
             <el-card shadow="never" class="block">
@@ -120,6 +181,20 @@
       </template>
 
       <el-empty v-else-if="!loading" description="活动不存在或未发布" />
+
+      <div class="petals" aria-hidden="true">
+        <span
+          v-for="petal in petals"
+          :key="petal.id"
+          class="petal"
+          :style="{
+            left: petal.left + '%',
+            fontSize: petal.size + 'px',
+            animationDelay: petal.delay + 'ms',
+            animationDuration: petal.duration + 'ms'
+          }"
+        >{{ petal.emoji }}</span>
+      </div>
     </div>
   </div>
 </template>
@@ -127,8 +202,19 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { fetchActivity, fetchActivityTeams, reportView } from '../api/activity'
+import {
+  celebrate,
+  createComment,
+  fetchCelebrationCounts,
+  fetchCommentPeer,
+  fetchComments,
+  reportComment
+} from '../api/social'
+import img1 from '../assets/activity-1.jpg'
+import img2 from '../assets/activity-2.jpg'
+import img3 from '../assets/activity-3.jpg'
 import { cancelRegistration, fetchMyRegistrations, signup } from '../api/registration'
 import { useUserStore } from '../stores/user'
 
@@ -144,6 +230,15 @@ const loading = ref(false)
 const teamsLoading = ref(false)
 const submitting = ref(false)
 let viewTimer = null
+let petalTimer = null
+const gallery = [img1, img2, img3]
+const comments = ref([])
+const commentText = ref('')
+const commentSending = ref(false)
+const counts = ref({ wishClicks: 0, celebrateClicks: 0, totalClicks: 0 })
+const petals = ref([])
+
+const canCelebrate = computed(() => detail.value?.status === 'FINISHED')
 
 const isClosed = computed(() => ['FINISHED', 'CANCELLED'].includes(detail.value?.status))
 const canSignup = computed(() => {
@@ -233,6 +328,93 @@ async function onCancel() {
   }
 }
 
+async function loadComments() {
+  try {
+    const res = await fetchComments(activityId)
+    comments.value = res.data || []
+  } catch (e) {
+    comments.value = []
+  }
+}
+
+async function loadCounts() {
+  try {
+    const res = await fetchCelebrationCounts(activityId)
+    counts.value = res.data
+  } catch (e) {
+    counts.value = { wishClicks: 0, celebrateClicks: 0, totalClicks: 0 }
+  }
+}
+
+async function submitComment() {
+  if (!commentText.value.trim()) return
+  commentSending.value = true
+  try {
+    await createComment(activityId, commentText.value.trim())
+    commentText.value = ''
+    await loadComments()
+  } catch (e) {
+    ElMessage.error(e.message)
+  } finally {
+    commentSending.value = false
+  }
+}
+
+async function dmComment(comment) {
+  try {
+    const res = await fetchCommentPeer(comment.id)
+    router.push({ path: '/messages', query: { peer: res.data.peerRef, nickname: res.data.nickname } })
+  } catch (e) {
+    ElMessage.error(e.message)
+  }
+}
+
+async function reportCommentAction(comment) {
+  try {
+    const { value } = await ElMessageBox.prompt('请填写举报原因', '举报留言', {
+      inputPlaceholder: '如：辱骂、广告、与活动无关',
+      confirmButtonText: '提交举报',
+      cancelButtonText: '取消'
+    })
+    await reportComment(comment.id, (value || '').trim() || '违规内容')
+    ElMessage.success('举报已提交')
+  } catch (e) {
+    if (e !== 'cancel') ElMessage.error(e.message || '举报失败')
+  }
+}
+
+async function onCelebration(type) {
+  if (!userStore.isLoggedIn) {
+    router.push({ path: '/login', query: { redirect: route.fullPath } })
+    return
+  }
+  try {
+    const res = await celebrate(activityId, type)
+    counts.value = res.data
+    spawnPetals(res.data.totalClicks)
+  } catch (e) {
+    ElMessage.error(e.message)
+  }
+}
+
+function spawnPetals(totalClicks) {
+  const count = Math.min(8 + totalClicks * 2, 80)
+  const emojis = ['🌸', '🌺', '🌻', '🍃', '🎂']
+  const now = Date.now()
+  petals.value = Array.from({ length: count }, (_, i) => ({
+    id: now + i,
+    left: Math.random() * 100,
+    delay: Math.random() * 1500,
+    duration: 3000 + Math.random() * 2000,
+    size: 14 + Math.random() * 16,
+    emoji: emojis[i % emojis.length]
+  }))
+  if (petalTimer) clearTimeout(petalTimer)
+  petalTimer = window.setTimeout(() => {
+    petals.value = []
+  }, 5200)
+}
+
 function goLogin() {
   router.push({ path: '/login', query: { redirect: route.fullPath } })
 }
@@ -264,6 +446,8 @@ onMounted(async () => {
   await loadDetail()
   await loadMyRegistration()
   loadTeams()
+  loadComments()
+  loadCounts()
 
   const viewKey = 'view_counted_' + activityId
   viewTimer = window.setTimeout(async () => {
@@ -280,6 +464,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   if (viewTimer) clearTimeout(viewTimer)
+  if (petalTimer) clearTimeout(petalTimer)
 })
 </script>
 
@@ -464,5 +649,142 @@ onUnmounted(() => {
 
 .tip {
   margin-top: 10px;
+}
+
+.detail-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 10px;
+}
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.gallery img {
+  width: 100%;
+  height: 130px;
+  object-fit: cover;
+  border-radius: 10px;
+  display: block;
+}
+
+.empty-comment {
+  font-size: 13px;
+}
+
+.comment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.comment-item {
+  border-bottom: 1px dashed #e6ebf2;
+  padding-bottom: 10px;
+}
+
+.comment-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.comment-nick {
+  font-weight: 600;
+  color: #123a5e;
+  font-size: 13.5px;
+}
+
+.comment-time {
+  margin-left: auto;
+  font-size: 12px;
+  color: #8a97a8;
+}
+
+.comment-content {
+  margin: 6px 0 4px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: #10243a;
+  white-space: pre-wrap;
+}
+
+.comment-actions {
+  display: flex;
+  gap: 4px;
+  justify-content: flex-end;
+}
+
+.comment-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.comment-form .el-button {
+  align-self: flex-end;
+}
+
+.login-tip {
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+.celebrate-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.wish-btn {
+  background: #eef7ee;
+  border-color: #bfe0bf;
+  color: #2f7d32;
+}
+
+.celeb-btn {
+  background: #fdeef4;
+  border-color: #f3c2d6;
+  color: #b4235a;
+}
+
+.count {
+  margin-left: 6px;
+  font-weight: 600;
+}
+
+/* 花瓣飘落 */
+.petals {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  overflow: hidden;
+}
+
+.petal {
+  position: absolute;
+  top: -40px;
+  animation-name: petal-fall;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@keyframes petal-fall {
+  0% {
+    transform: translateY(0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(105vh) rotate(420deg);
+    opacity: 0.85;
+  }
 }
 </style>
