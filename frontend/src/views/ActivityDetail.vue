@@ -45,11 +45,18 @@
             </el-card>
 
             <el-card shadow="never" class="block">
-              <h3 class="block-title">活动掠影（示意图）</h3>
+              <h3 class="block-title">活动掠影</h3>
               <div class="gallery">
-                <img v-for="(img, i) in gallery" :key="i" :src="img" :alt="'活动示意图 ' + (i + 1)" />
+                <img v-for="(img, i) in gallery" :key="i" :src="img" :alt="'活动图片 ' + (i + 1)" />
               </div>
-              <p class="text-muted small">当前为本地示意图，真实用户上传的图片 / 视频 / 动图将在后续版本开放。</p>
+              <div v-if="userStore.isLoggedIn" class="gallery-actions">
+                <input ref="fileInput" type="file" accept="image/png,image/jpeg" hidden @change="onUpload" />
+                <el-button size="small" :loading="uploading" @click="fileInput?.click()">上传活动图片</el-button>
+                <span class="text-muted small">仅支持 JPG / PNG，单张不超过 1MB</span>
+              </div>
+              <p class="text-muted small">
+                {{ attachments.length > 0 ? '当前展示用户上传的活动图片' : '当前为本地示意图，上传后会自动替换' }}
+              </p>
             </el-card>
 
             <el-card shadow="never" class="block">
@@ -82,6 +89,51 @@
                 <el-button type="primary" :loading="commentSending" @click="submitComment">发表留言</el-button>
               </div>
               <p v-else class="text-muted login-tip">登录后参与讨论</p>
+            </el-card>
+
+            <el-card shadow="never" class="block">
+              <h3 class="block-title">活动评价</h3>
+              <div v-if="evaluations.length === 0" class="text-muted empty-eval">暂无评价</div>
+              <div v-else class="eval-list">
+                <div v-for="item in evaluations" :key="item.id" class="eval-item">
+                  <div class="eval-top">
+                    <span class="eval-nick">{{ item.nickname }}</span>
+                    <el-rate :model-value="item.rating" disabled size="small" />
+                    <span class="eval-time">{{ formatEvalTime(item.createdAt) }}</span>
+                  </div>
+                  <p class="eval-content">{{ item.content }}</p>
+                </div>
+              </div>
+              <div v-if="evalTotal > evalSize" class="eval-pager">
+                <el-pagination
+                  background
+                  layout="prev, pager, next"
+                  :page-size="evalSize"
+                  :current-page="evalPage"
+                  :total="evalTotal"
+                  @current-change="onEvalPage"
+                />
+              </div>
+
+              <div v-if="userStore.isLoggedIn" class="eval-form">
+                <div class="eval-rate-row">
+                  <span class="eval-label">评分</span>
+                  <el-rate v-model="evalRating" />
+                </div>
+                <el-input
+                  v-model="evalContent"
+                  type="textarea"
+                  :rows="3"
+                  maxlength="1000"
+                  show-word-limit
+                  placeholder="说说你对这场活动的真实感受"
+                />
+                <div class="eval-form-foot">
+                  <el-checkbox v-model="evalAnonymous">匿名评价</el-checkbox>
+                  <el-button type="primary" :loading="evalSubmitting" @click="submitEvaluation">提交评价</el-button>
+                </div>
+              </div>
+              <p v-else class="text-muted login-tip">登录后评价</p>
             </el-card>
 
             <el-card shadow="never" class="block">
@@ -204,6 +256,8 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { fetchActivity, fetchActivityTeams, reportView } from '../api/activity'
+import { createEvaluation, fetchEvaluations } from '../api/evaluation'
+import { fetchAttachments, uploadAttachment } from '../api/upload'
 import {
   celebrate,
   createComment,
@@ -231,7 +285,21 @@ const teamsLoading = ref(false)
 const submitting = ref(false)
 let viewTimer = null
 let petalTimer = null
-const gallery = [img1, img2, img3]
+const localGallery = [img1, img2, img3]
+const attachments = ref([])
+const uploading = ref(false)
+const fileInput = ref(null)
+const evaluations = ref([])
+const evalPage = ref(1)
+const evalSize = ref(5)
+const evalTotal = ref(0)
+const evalRating = ref(5)
+const evalContent = ref('')
+const evalAnonymous = ref(false)
+const evalSubmitting = ref(false)
+const gallery = computed(() => attachments.value.length > 0
+  ? attachments.value.map((item) => item.url)
+  : localGallery)
 const comments = ref([])
 const commentText = ref('')
 const commentSending = ref(false)
@@ -415,6 +483,80 @@ function spawnPetals(totalClicks) {
   }, 5200)
 }
 
+async function loadAttachments() {
+  try {
+    const res = await fetchAttachments(activityId)
+    attachments.value = res.data || []
+  } catch (e) {
+    attachments.value = []
+  }
+}
+
+async function onUpload(event) {
+  const file = event.target.files && event.target.files[0]
+  if (!file) return
+  uploading.value = true
+  try {
+    await uploadAttachment(activityId, file)
+    ElMessage.success('上传成功')
+    await loadAttachments()
+  } catch (e) {
+    ElMessage.error(e.message)
+  } finally {
+    uploading.value = false
+    event.target.value = ''
+  }
+}
+
+async function loadEvaluations() {
+  try {
+    const res = await fetchEvaluations(activityId, { page: evalPage.value - 1, size: evalSize.value })
+    evaluations.value = res.data.content || []
+    evalTotal.value = res.data.totalElements || 0
+  } catch (e) {
+    evaluations.value = []
+  }
+}
+
+function onEvalPage(next) {
+  evalPage.value = next
+  loadEvaluations()
+}
+
+async function submitEvaluation() {
+  if (!evalRating.value || evalRating.value < 1) {
+    ElMessage.warning('请选择评分')
+    return
+  }
+  if (!evalContent.value.trim()) {
+    ElMessage.warning('请填写评价内容')
+    return
+  }
+  evalSubmitting.value = true
+  try {
+    await createEvaluation(activityId, {
+      rating: evalRating.value,
+      content: evalContent.value.trim(),
+      isAnonymous: evalAnonymous.value
+    })
+    ElMessage.success('评价成功')
+    evalContent.value = ''
+    evalAnonymous.value = false
+    evalPage.value = 1
+    await loadEvaluations()
+  } catch (e) {
+    ElMessage.error(e.message)
+  } finally {
+    evalSubmitting.value = false
+  }
+}
+
+function formatEvalTime(value) {
+  if (!value) return ''
+  const d = new Date(value)
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
 function goLogin() {
   router.push({ path: '/login', query: { redirect: route.fullPath } })
 }
@@ -448,6 +590,8 @@ onMounted(async () => {
   loadTeams()
   loadComments()
   loadCounts()
+  loadAttachments()
+  loadEvaluations()
 
   const viewKey = 'view_counted_' + activityId
   viewTimer = window.setTimeout(async () => {
@@ -758,6 +902,86 @@ onUnmounted(() => {
 }
 
 /* 花瓣飘落 */
+.gallery-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.eval-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.eval-item {
+  border-bottom: 1px dashed #e6ebf2;
+  padding-bottom: 10px;
+}
+
+.eval-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.eval-nick {
+  font-weight: 600;
+  color: #123a5e;
+  font-size: 13.5px;
+}
+
+.eval-time {
+  margin-left: auto;
+  font-size: 12px;
+  color: #8a97a8;
+}
+
+.eval-content {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: #10243a;
+  white-space: pre-wrap;
+}
+
+.empty-eval {
+  font-size: 13px;
+}
+
+.eval-pager {
+  margin: 12px 0;
+  display: flex;
+  justify-content: center;
+}
+
+.eval-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+  border-top: 1px solid #eef2f7;
+  padding-top: 14px;
+}
+
+.eval-rate-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.eval-label {
+  font-size: 13px;
+  color: #55677c;
+}
+
+.eval-form-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
 .petals {
   position: fixed;
   inset: 0;
