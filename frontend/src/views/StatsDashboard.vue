@@ -54,9 +54,6 @@
         <el-table :data="stats.recentRegistrations" border stripe style="width: 100%">
           <el-table-column prop="activityTitle" label="活动" min-width="220" />
           <el-table-column prop="username" label="报名人" width="120" />
-          <el-table-column prop="remark" label="备注" min-width="180">
-            <template #default="{ row }">{{ row.remark || '-' }}</template>
-          </el-table-column>
           <el-table-column prop="createdAtText" label="报名时间" width="160" />
         </el-table>
       </el-card>
