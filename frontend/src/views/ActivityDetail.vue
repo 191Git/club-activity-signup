@@ -359,6 +359,9 @@ const teamsLoading = ref(false)
 const submitting = ref(false)
 let viewTimer = null
 let petalTimer = null
+let ambientTimer = null
+const ambientTimers = []
+let ambientSeq = 0
 const localGallery = [img1, img2, img3]
 const attachments = ref([])
 const uploading = ref(false)
@@ -567,6 +570,52 @@ function scheduleClear() {
   }, 5600)
 }
 
+function spawnAmbient() {
+  if (petals.value.length >= 12) return
+  const base = Date.now() + (ambientSeq++ % 1000) * 7
+  const colors = ['#ffb7c5', '#ff9ebb', '#ffd1dc', '#f78fb3', '#ffc4d6']
+  const items = []
+  const petalCount = Math.random() < 0.35 ? 1 : 2
+  for (let i = 0; i < petalCount; i++) {
+    items.push({
+      id: base + i,
+      kind: 'petal',
+      shape: Math.floor(Math.random() * 3),
+      left: Math.random() * 96,
+      delay: 0,
+      duration: 3800 + Math.random() * 1600,
+      size: 10 + Math.random() * 10,
+      color: colors[Math.floor(Math.random() * colors.length)]
+    })
+  }
+  if (Math.random() < 0.5) {
+    items.push({
+      id: base + 500,
+      kind: 'leaf',
+      emoji: Math.random() < 0.5 ? '🍃' : '🌿',
+      left: Math.random() * 96,
+      delay: 0,
+      duration: 4000 + Math.random() * 1600,
+      size: 14 + Math.random() * 8
+    })
+  }
+  const room = 12 - petals.value.length
+  const usable = items.slice(0, Math.max(0, room))
+  if (usable.length === 0) return
+  petals.value = [...petals.value, ...usable]
+  const ids = usable.map((item) => item.id)
+  const timer = window.setTimeout(() => {
+    petals.value = petals.value.filter((item) => !ids.includes(item.id))
+  }, 5600)
+  ambientTimers.push(timer)
+}
+
+function startAmbient() {
+  if (ambientTimer) clearInterval(ambientTimer)
+  ambientTimer = window.setInterval(spawnAmbient, 1800)
+  spawnAmbient()
+}
+
 function spawnWish(totalClicks) {
   const leafCount = Math.min(6 + totalClicks * 2, 40)
   const textCount = Math.min(2 + Math.floor(totalClicks / 3), 8)
@@ -766,6 +815,7 @@ function statusType(status) {
 onMounted(async () => {
   await loadDetail()
   await loadMyRegistration()
+  startAmbient()
   loadTeams()
   loadComments()
   loadCounts()
@@ -788,6 +838,11 @@ onMounted(async () => {
 onUnmounted(() => {
   if (viewTimer) clearTimeout(viewTimer)
   if (petalTimer) clearTimeout(petalTimer)
+  if (ambientTimer) clearInterval(ambientTimer)
+  ambientTimer = null
+  ambientTimers.forEach((timer) => clearTimeout(timer))
+  ambientTimers.length = 0
+  petals.value = []
 })
 </script>
 
