@@ -1,14 +1,13 @@
 <template>
   <div class="detail">
-    <el-page-header class="back" @back="router.back()" content="活动详情" />
+    <div class="back-bar">
+      <el-button link class="back-btn" @click="router.back()">← 返回</el-button>
+      <span class="back-title">活动详情</span>
+      <span class="back-spacer"></span>
+    </div>
 
     <div v-loading="loading" class="detail-wrap">
       <template v-if="detail">
-        <!-- 热度角标：在 hero 之外 -->
-        <div class="heat-badge" :class="'heat-' + detail.heatLevel" :title="'热度：' + detail.heatLevel">
-          🔥 {{ heatLabel }}
-        </div>
-
         <div class="detail-actions">
           <el-button v-if="userStore.isLoggedIn" plain @click="router.push('/messages')">我的私信</el-button>
         </div>
@@ -23,213 +22,209 @@
           </div>
         </div>
 
-        <div class="content-grid">
-          <div class="main-col">
-            <el-card shadow="never" class="block">
-              <h3 class="block-title">活动信息</h3>
-              <div class="info-grid">
-                <div><span class="label">活动地点</span><span>{{ detail.location }}</span></div>
-                <div><span class="label">开始时间</span><span>{{ formatTime(detail.startTime) }}</span></div>
-                <div><span class="label">结束时间</span><span>{{ formatTime(detail.endTime) }}</span></div>
-                <div><span class="label">主办社团</span><span>{{ detail.organizer }}</span></div>
-                <div><span class="label">报名名额</span><span>{{ detail.registeredCount }} / {{ detail.capacity }} 人</span></div>
-                <div><span class="label">提交人</span><span>{{ detail.applicantName || '-' }}</span></div>
-                <div v-if="!canSignup"><span class="label">审批状态</span><span>{{ detail.approvalStatusLabel }}</span></div>
-              </div>
-            </el-card>
+        <div class="top-grid">
+          <el-card shadow="never" class="block">
+            <h3 class="block-title">活动信息</h3>
+            <div class="info-grid">
+              <div><span class="label">活动地点</span><span>{{ detail.location }}</span></div>
+              <div><span class="label">开始时间</span><span>{{ formatTime(detail.startTime) }}</span></div>
+              <div><span class="label">结束时间</span><span>{{ formatTime(detail.endTime) }}</span></div>
+              <div><span class="label">主办社团</span><span>{{ detail.organizer }}</span></div>
+              <div><span class="label">报名名额</span><span>{{ detail.registeredCount }} / {{ detail.capacity }} 人</span></div>
+              <div><span class="label">提交人</span><span>{{ detail.applicantName || '-' }}</span></div>
+              <div v-if="!canSignup"><span class="label">审批状态</span><span>{{ detail.approvalStatusLabel }}</span></div>
+            </div>
+          </el-card>
 
-            <el-card shadow="never" class="block">
-              <h3 class="block-title">活动简介</h3>
-              <p v-if="detail.description" class="description">{{ detail.description }}</p>
-              <p v-else class="text-muted">主办方暂未填写活动简介。</p>
-            </el-card>
+          <el-card shadow="never" class="block">
+            <h3 class="block-title">报名情况</h3>
+            <div class="seats-big">
+              <span class="seats-num">{{ detail.remainingSeats }}</span>
+              <span class="text-muted">/ {{ detail.capacity }} 个名额</span>
+            </div>
+            <el-progress
+              :percentage="percent"
+              :status="detail.remainingSeats <= 0 ? 'exception' : undefined"
+              :stroke-width="8"
+            />
+            <p class="text-muted small">已报名 {{ detail.registeredCount }} 人</p>
 
-            <el-card shadow="never" class="block">
-              <h3 class="block-title">活动掠影</h3>
-              <div class="gallery">
-                <img v-for="(img, i) in gallery" :key="i" :src="img" :alt="'活动图片 ' + (i + 1)" />
-              </div>
-              <div v-if="userStore.isLoggedIn" class="gallery-actions">
-                <input ref="fileInput" type="file" accept="image/png,image/jpeg" hidden @change="onUpload" />
-                <el-button size="small" :loading="uploading" @click="fileInput?.click()">上传活动图片</el-button>
-                <span class="text-muted small">仅支持 JPG / PNG，单张不超过 1MB</span>
-              </div>
-              <p class="text-muted small">
-                {{ attachments.length > 0 ? '当前展示用户上传的活动图片' : '当前为本地示意图，上传后会自动替换' }}
-              </p>
-            </el-card>
-
-            <el-card shadow="never" class="block">
-              <h3 class="block-title">讨论区</h3>
-              <div v-if="comments.length === 0" class="text-muted empty-comment">还没有留言，来抢沙发～</div>
-              <div v-else class="comment-list">
-                <div v-for="comment in comments" :key="comment.id" class="comment-item">
-                  <div class="comment-top">
-                    <span class="comment-nick">{{ comment.nickname }}</span>
-                    <el-tag v-if="comment.staffLabel" size="small" type="success">{{ comment.staffLabel }}</el-tag>
-                    <span class="comment-time">{{ comment.createdAtText }}</span>
-                  </div>
-                  <p class="comment-content">{{ comment.content }}</p>
-                  <div v-if="userStore.isLoggedIn && !comment.mine" class="comment-actions">
-                    <el-button link size="small" @click="dmComment(comment)">私信</el-button>
-                    <el-button link size="small" type="danger" @click="reportCommentAction(comment)">举报</el-button>
-                  </div>
-                </div>
-              </div>
-
-              <div v-if="userStore.isLoggedIn" class="comment-form">
-                <el-input
-                  v-model="commentText"
-                  type="textarea"
-                  :rows="2"
-                  maxlength="500"
-                  show-word-limit
-                  placeholder="友善发言，匿名展示"
-                />
-                <el-button type="primary" :loading="commentSending" @click="submitComment">发表留言</el-button>
-              </div>
-              <p v-else class="text-muted login-tip">登录后参与讨论</p>
-            </el-card>
-
-            <el-card shadow="never" class="block">
-              <h3 class="block-title">活动评价</h3>
-              <div v-if="evaluations.length === 0" class="text-muted empty-eval">暂无评价</div>
-              <div v-else class="eval-list">
-                <div v-for="item in evaluations" :key="item.id" class="eval-item">
-                  <div class="eval-top">
-                    <span class="eval-nick">{{ item.nickname }}</span>
-                    <el-rate :model-value="item.rating" disabled size="small" />
-                    <span class="eval-time">{{ formatEvalTime(item.createdAt) }}</span>
-                  </div>
-                  <p class="eval-content">{{ item.content }}</p>
-                </div>
-              </div>
-              <div v-if="evalTotal > evalSize" class="eval-pager">
-                <el-pagination
-                  background
-                  layout="prev, pager, next"
-                  :page-size="evalSize"
-                  :current-page="evalPage"
-                  :total="evalTotal"
-                  @current-change="onEvalPage"
-                />
-              </div>
-
-              <div v-if="userStore.isLoggedIn" class="eval-form">
-                <div class="eval-rate-row">
-                  <span class="eval-label">评分</span>
-                  <el-rate v-model="evalRating" />
-                </div>
-                <el-input
-                  v-model="evalContent"
-                  type="textarea"
-                  :rows="3"
-                  maxlength="1000"
-                  show-word-limit
-                  placeholder="说说你对这场活动的真实感受"
-                />
-                <div class="eval-form-foot">
-                  <el-checkbox v-model="evalAnonymous">匿名评价</el-checkbox>
-                  <el-button type="primary" :loading="evalSubmitting" @click="submitEvaluation">提交评价</el-button>
-                </div>
-              </div>
-              <p v-else class="text-muted login-tip">登录后评价</p>
-            </el-card>
-
-            <el-card shadow="never" class="block">
-              <h3 class="block-title">为活动打 call</h3>
-              <div class="celebrate-row">
-                <el-button class="wish-btn" @click="onCelebration('WISH')">
-                  期待中 🌱 <span class="count">{{ counts.wishClicks }}</span>
-                </el-button>
-                <el-tooltip :disabled="canCelebrate" content="活动结束后可撒花" placement="top">
-                  <span>
-                    <el-button class="celeb-btn" :disabled="!canCelebrate" @click="onCelebration('CELEBRATE')">
-                      完美撒花 🌸 <span class="count">{{ counts.celebrateClicks }}</span>
-                    </el-button>
-                  </span>
-                </el-tooltip>
-              </div>
-              <p v-if="!canCelebrate" class="text-muted small">活动结束后可撒花</p>
-            </el-card>
-
-            <el-card shadow="never" class="block">
-              <h3 class="block-title">本活动的组队招募</h3>
-              <div v-if="teamsLoading" class="text-muted">加载中…</div>
-              <div v-else-if="teams.length === 0" class="text-muted">暂无组队</div>
-              <div v-else class="team-list">
-                <div v-for="team in teams" :key="team.id" class="team-item">
-                  <div class="team-top">
-                    <span class="team-title">{{ team.title }}</span>
-                    <el-tag size="small" effect="plain">{{ team.statusLabel }}</el-tag>
-                  </div>
-                  <p class="team-desc">{{ team.description || '队长暂未填写招募说明。' }}</p>
-                  <div class="team-meta">
-                    <span>已加入 {{ team.memberCount }} / {{ team.neededCount }} 人</span>
-                    <span>还差 {{ team.remaining }} 人</span>
-                  </div>
-                </div>
-              </div>
-            </el-card>
-          </div>
-
-          <div class="side-col">
-            <el-card shadow="never" class="block">
-              <h3 class="block-title">报名情况</h3>
-              <div class="seats-big">
-                <span class="seats-num">{{ detail.remainingSeats }}</span>
-                <span class="text-muted">/ {{ detail.capacity }} 个名额</span>
-              </div>
-              <el-progress
-                :percentage="percent"
-                :status="detail.remainingSeats <= 0 ? 'exception' : undefined"
-                :stroke-width="8"
+            <template v-if="myRegistration">
+              <el-alert
+                type="success"
+                :closable="false"
+                show-icon
+                :title="'你已报名（' + (myRegistration.remark || '无备注') + '）'"
+                class="alert"
               />
-              <p class="text-muted small">已报名 {{ detail.registeredCount }} 人</p>
+              <el-button type="danger" plain class="full-btn" :loading="submitting" @click="onCancel">
+                取消报名
+              </el-button>
+            </template>
 
-              <template v-if="myRegistration">
-                <el-alert
-                  type="success"
-                  :closable="false"
-                  show-icon
-                  :title="'你已报名（' + (myRegistration.remark || '无备注') + '）'"
-                  class="alert"
-                />
-                <el-button type="danger" plain class="full-btn" :loading="submitting" @click="onCancel">
-                  取消报名
-                </el-button>
-              </template>
+            <template v-else>
+              <el-button
+                v-if="isClosed"
+                class="full-btn"
+                disabled
+              >{{ detail.status === 'FINISHED' ? '活动已结束' : '活动已取消' }}</el-button>
+              <el-button
+                v-else-if="detail.remainingSeats <= 0"
+                class="full-btn"
+                disabled
+              >名额已满</el-button>
+              <el-button
+                v-else-if="!userStore.isLoggedIn"
+                type="primary"
+                class="full-btn"
+                @click="goLogin"
+              >登录后报名</el-button>
+              <el-button
+                v-else
+                type="primary"
+                class="full-btn"
+                :loading="submitting"
+                @click="onSignup"
+              >立即报名</el-button>
+            </template>
 
-              <template v-else>
-                <el-button
-                  v-if="isClosed"
-                  class="full-btn"
-                  disabled
-                >{{ detail.status === 'FINISHED' ? '活动已结束' : '活动已取消' }}</el-button>
-                <el-button
-                  v-else-if="detail.remainingSeats <= 0"
-                  class="full-btn"
-                  disabled
-                >名额已满</el-button>
-                <el-button
-                  v-else-if="!userStore.isLoggedIn"
-                  type="primary"
-                  class="full-btn"
-                  @click="goLogin"
-                >登录后报名</el-button>
-                <el-button
-                  v-else
-                  type="primary"
-                  class="full-btn"
-                  :loading="submitting"
-                  @click="onSignup"
-                >立即报名</el-button>
-              </template>
-
-              <p class="text-muted small tip">报名成功后可在「我的报名」查看；活动开始前可取消。</p>
-            </el-card>
-          </div>
+            <p class="text-muted small tip">报名成功后可在「我的报名」查看；活动开始前可取消。</p>
+          </el-card>
         </div>
+
+        <el-card shadow="never" class="block">
+          <h3 class="block-title">活动简介</h3>
+          <p v-if="detail.description" class="description">{{ detail.description }}</p>
+          <p v-else class="text-muted">主办方暂未填写活动简介。</p>
+        </el-card>
+
+        <el-card shadow="never" class="block">
+          <h3 class="block-title">活动掠影</h3>
+          <div class="gallery">
+            <img v-for="(img, i) in gallery" :key="i" :src="img" :alt="'活动图片 ' + (i + 1)" />
+          </div>
+          <div v-if="userStore.isLoggedIn" class="gallery-actions">
+            <input ref="fileInput" type="file" accept="image/png,image/jpeg" hidden @change="onUpload" />
+            <el-button size="small" :loading="uploading" @click="fileInput?.click()">上传活动图片</el-button>
+            <span class="text-muted small">仅支持 JPG / PNG，单张不超过 1MB</span>
+          </div>
+          <p class="text-muted small">
+            {{ attachments.length > 0 ? '当前展示用户上传的活动图片' : '当前为本地示意图，上传后会自动替换' }}
+          </p>
+        </el-card>
+
+        <el-card shadow="never" class="block">
+          <h3 class="block-title">本活动的组队招募</h3>
+          <div v-if="teamsLoading" class="text-muted">加载中…</div>
+          <div v-else-if="teams.length === 0" class="text-muted">暂无组队</div>
+          <div v-else class="team-list">
+            <div v-for="team in teams" :key="team.id" class="team-item">
+              <div class="team-top">
+                <span class="team-title">{{ team.title }}</span>
+                <el-tag size="small" effect="plain">{{ team.statusLabel }}</el-tag>
+              </div>
+              <p class="team-desc">{{ team.description || '队长暂未填写招募说明。' }}</p>
+              <div class="team-meta">
+                <span>已加入 {{ team.memberCount }} / {{ team.neededCount }} 人</span>
+                <span>还差 {{ team.remaining }} 人</span>
+              </div>
+            </div>
+          </div>
+        </el-card>
+
+        <el-card shadow="never" class="block">
+          <h3 class="block-title">讨论区</h3>
+          <div v-if="comments.length === 0" class="text-muted empty-comment">还没有留言，来抢沙发～</div>
+          <div v-else class="comment-list">
+            <div v-for="comment in comments" :key="comment.id" class="comment-item">
+              <div class="comment-top">
+                <span class="comment-nick">{{ comment.nickname }}</span>
+                <el-tag v-if="comment.staffLabel" size="small" type="success">{{ comment.staffLabel }}</el-tag>
+                <span class="comment-time">{{ comment.createdAtText }}</span>
+              </div>
+              <p class="comment-content">{{ comment.content }}</p>
+              <div v-if="userStore.isLoggedIn && !comment.mine" class="comment-actions">
+                <el-button link size="small" @click="dmComment(comment)">私信</el-button>
+                <el-button link size="small" type="danger" @click="reportCommentAction(comment)">举报</el-button>
+              </div>
+            </div>
+          </div>
+
+          <div v-if="userStore.isLoggedIn" class="comment-form">
+            <el-input
+              v-model="commentText"
+              type="textarea"
+              :rows="2"
+              maxlength="500"
+              show-word-limit
+              placeholder="友善发言，匿名展示"
+            />
+            <el-button type="primary" :loading="commentSending" @click="submitComment">发表留言</el-button>
+          </div>
+          <p v-else class="text-muted login-tip">登录后参与讨论</p>
+        </el-card>
+
+        <el-card shadow="never" class="block">
+          <h3 class="block-title">活动评价</h3>
+          <div v-if="evaluations.length === 0" class="text-muted empty-eval">暂无评价</div>
+          <div v-else class="eval-list">
+            <div v-for="item in evaluations" :key="item.id" class="eval-item">
+              <div class="eval-top">
+                <span class="eval-nick">{{ item.nickname }}</span>
+                <el-rate :model-value="item.rating" disabled size="small" />
+                <span class="eval-time">{{ formatEvalTime(item.createdAt) }}</span>
+              </div>
+              <p class="eval-content">{{ item.content }}</p>
+            </div>
+          </div>
+          <div v-if="evalTotal > evalSize" class="eval-pager">
+            <el-pagination
+              background
+              layout="prev, pager, next"
+              :page-size="evalSize"
+              :current-page="evalPage"
+              :total="evalTotal"
+              @current-change="onEvalPage"
+            />
+          </div>
+
+          <div v-if="userStore.isLoggedIn" class="eval-form">
+            <div class="eval-rate-row">
+              <span class="eval-label">评分</span>
+              <el-rate v-model="evalRating" />
+            </div>
+            <el-input
+              v-model="evalContent"
+              type="textarea"
+              :rows="3"
+              maxlength="1000"
+              show-word-limit
+              placeholder="说说你对这场活动的真实感受"
+            />
+            <div class="eval-form-foot">
+              <el-checkbox v-model="evalAnonymous">匿名评价</el-checkbox>
+              <el-button type="primary" :loading="evalSubmitting" @click="submitEvaluation">提交评价</el-button>
+            </div>
+          </div>
+          <p v-else class="text-muted login-tip">登录后评价</p>
+        </el-card>
+
+        <el-card shadow="never" class="block call-block">
+          <h3 class="block-title">为活动打 call</h3>
+          <div class="celebrate-row">
+            <el-button class="wish-btn" @click="onCelebration('WISH')">
+              期待中 🌱 <span class="count">{{ counts.wishClicks }}</span>
+            </el-button>
+            <el-tooltip :disabled="canCelebrate" content="活动结束后可撒花" placement="top">
+              <span>
+                <el-button class="celeb-btn" :disabled="!canCelebrate" @click="onCelebration('CELEBRATE')">
+                  完美撒花 🌸 <span class="count">{{ counts.celebrateClicks }}</span>
+                </el-button>
+              </span>
+            </el-tooltip>
+          </div>
+          <p v-if="!canCelebrate" class="text-muted small">活动结束后可撒花</p>
+        </el-card>
       </template>
 
       <el-empty v-else-if="!loading" description="活动不存在或未发布" />
@@ -616,8 +611,47 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.back {
-  margin-bottom: 14px;
+.detail {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 20px 40px;
+}
+
+.back-bar {
+  display: grid;
+  grid-template-columns: 90px 1fr 90px;
+  align-items: center;
+  padding: 18px 0 6px;
+}
+
+.back-btn {
+  justify-self: start;
+}
+
+.back-title {
+  text-align: center;
+  font-size: 16px;
+  font-weight: 600;
+  color: #10243a;
+}
+
+.top-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 16px;
+  align-items: stretch;
+}
+
+.top-grid .block {
+  margin-bottom: 0;
+  height: 100%;
+}
+
+@media (max-width: 900px) {
+  .top-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .detail-wrap {

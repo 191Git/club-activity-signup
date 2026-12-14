@@ -98,7 +98,10 @@
         >
           <div class="latest-top">
             <el-tag size="small" effect="plain">{{ item.categoryLabel }}</el-tag>
-            <el-tag size="small" :type="statusType(item.status)">{{ item.statusLabel }}</el-tag>
+            <div class="latest-tags">
+              <span v-if="item.heatLevel === 'hot'" class="hot-badge">🔥 人气爆棚</span>
+              <el-tag size="small" :type="statusType(item.status)">{{ item.statusLabel }}</el-tag>
+            </div>
           </div>
           <h4 class="latest-title">{{ item.title }}</h4>
           <div class="latest-meta">
@@ -445,6 +448,21 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+
+.latest-tags {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hot-badge {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e04a1f;
+  color: #fff;
+  white-space: nowrap;
 }
 
 .latest-title {
