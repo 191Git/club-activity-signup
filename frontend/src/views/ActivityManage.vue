@@ -25,7 +25,8 @@
       </el-tooltip>
     </div>
 
-    <el-table v-loading="loading" :data="rows" class="round-table" stripe style="width: 100%">
+    <div v-reveal class="table-wrap">
+      <el-table v-loading="loading" :data="rows" class="round-table" stripe style="width: 100%">
       <el-table-column prop="title" label="活动名称" min-width="200">
         <template #default="{ row }">
           <router-link v-if="row.approvalStatus === 'PUBLISHED'" :to="`/activities/${row.id}`" class="link">
@@ -66,7 +67,8 @@
           </el-tooltip>
         </template>
       </el-table-column>
-    </el-table>
+      </el-table>
+    </div>
 
     <div class="pager">
       <el-pagination

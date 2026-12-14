@@ -12,8 +12,9 @@
     <div class="page-inner stats-wrap">
       <div class="stats">
         <div
-          v-for="item in statCards"
+          v-for="(item, i) in statCards"
           :key="item.label"
+          v-reveal="i * 60"
           class="stat-card"
           title="点击查看列表"
           @click="router.push(item.to)"
@@ -37,17 +38,17 @@
       </div>
 
       <div class="step-grid">
-        <div class="step-card">
+        <div v-reveal class="step-card">
           <span class="step-no">第一步</span>
           <h3>注册并登录</h3>
           <p>使用学号注册，注册成功后自动登录；账号角色由平台分配。</p>
         </div>
-        <div class="step-card">
+        <div v-reveal class="step-card">
           <span class="step-no">第二步</span>
           <h3>浏览筛选活动</h3>
           <p>按关键词、分类、状态检索，查看剩余名额与活动详情。</p>
         </div>
-        <div class="step-card">
+        <div v-reveal class="step-card">
           <span class="step-no">第三步</span>
           <h3>报名或组队</h3>
           <p>在线报名、取消报名；多人活动还能发布招人消息，让同学加入你的队伍。</p>
@@ -64,22 +65,22 @@
         </div>
       </div>
       <div class="quick-grid">
-        <button class="quick-card" @click="router.push('/activities')">
+        <button v-reveal class="quick-card" @click="router.push('/activities')">
           <span class="quick-icon">🎪</span>
           <span class="quick-title">活动广场</span>
           <span class="quick-desc">浏览活动与组队信息</span>
         </button>
-        <button v-if="canManage" class="quick-card" @click="router.push('/admin/activities')">
+        <button v-if="canManage" v-reveal class="quick-card" @click="router.push('/admin/activities')">
           <span class="quick-icon">🗂</span>
           <span class="quick-title">活动管理</span>
           <span class="quick-desc">新建、提交审批与发布</span>
         </button>
-        <button v-if="canApprove" class="quick-card" @click="router.push('/approvals')">
+        <button v-if="canApprove" v-reveal class="quick-card" @click="router.push('/approvals')">
           <span class="quick-icon">✅</span>
           <span class="quick-title">学校审批</span>
           <span class="quick-desc">通过或驳回活动申请</span>
         </button>
-        <button v-if="canViewStats" class="quick-card" @click="router.push('/stats')">
+        <button v-if="canViewStats" v-reveal class="quick-card" @click="router.push('/stats')">
           <span class="quick-icon">📊</span>
           <span class="quick-title">数据看板</span>
           <span class="quick-desc">报名与活动统计</span>
@@ -96,8 +97,9 @@
 
       <div v-loading="loading" class="grid">
         <el-card
-          v-for="item in latest"
+          v-for="(item, i) in latest"
           :key="item.id"
+          v-reveal="i * 60"
           class="latest-card"
           shadow="hover"
           @click="router.push(`/activities/${item.id}`)"

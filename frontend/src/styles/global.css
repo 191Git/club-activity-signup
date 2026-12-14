@@ -51,3 +51,37 @@ body {
 .text-muted {
   color: var(--club-muted);
 }
+
+/* ---------- v-reveal 入场动画 ---------- */
+@keyframes bounceInUp {
+  0% {
+    opacity: 0;
+    transform: translateY(24px) scale(0.94);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.reveal {
+  opacity: 0;
+}
+
+.reveal.is-revealed {
+  animation: bounceInUp 0.62s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1 !important;
+  }
+
+  .reveal.is-revealed {
+    animation: none !important;
+  }
+}

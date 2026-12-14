@@ -6,7 +6,7 @@
       </div>
     </div>
 
-    <section v-for="group in visibleGroups" :key="group.key" class="group" :class="'group-' + group.key">
+    <section v-for="(group, gi) in visibleGroups" :key="group.key" v-reveal="gi * 80" class="group" :class="'group-' + group.key">
       <div class="group-head">
         <h3>{{ group.title }}</h3>
         <span class="group-count">{{ group.items.length }} 场</span>
@@ -14,8 +14,9 @@
 
       <div v-loading="group.loading" class="grid">
         <article
-          v-for="item in group.items"
+          v-for="(item, i) in group.items"
           :key="item.id"
+          v-reveal="i * 50"
           class="activity-card"
           @click="goDetail(item.id)"
         >
