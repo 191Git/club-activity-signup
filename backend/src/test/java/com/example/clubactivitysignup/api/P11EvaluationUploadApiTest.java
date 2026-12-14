@@ -1,6 +1,11 @@
 package com.example.clubactivitysignup.api;
 
 import com.example.clubactivitysignup.dto.auth.LoginRequest;
+import com.example.clubactivitysignup.entity.User;
+import com.example.clubactivitysignup.entity.UserRole;
+import com.example.clubactivitysignup.repository.UserRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import java.time.LocalDateTime;
 import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,6 +16,10 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -36,6 +45,12 @@ class P11EvaluationUploadApiTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
     private String login(String username) throws Exception {
         String body = objectMapper.writeValueAsString(new LoginRequest(username, "Test@1234"));
         String response = mockMvc.perform(post("/api/auth/login")
@@ -44,6 +59,19 @@ class P11EvaluationUploadApiTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         return objectMapper.readTree(response).path("data").path("token").asText();
+    }
+
+    /** 每个用例创建独立学生，避免被演示库中已存在的评价影响 */
+    private String freshStudent() throws Exception {
+        String username = "p11u" + (System.nanoTime() % 100000000L);
+        User user = new User();
+        user.setUsername(username);
+        user.setPassword(passwordEncoder.encode("Test@1234"));
+        user.setRealName("P11 学生");
+        user.setRole(UserRole.STUDENT);
+        user.setCreatedAt(LocalDateTime.now());
+        userRepository.save(user);
+        return login(username);
     }
 
     private static String evalBody(int rating, String content) {
@@ -55,6 +83,14 @@ class P11EvaluationUploadApiTest {
         byte[] magic = {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
         System.arraycopy(magic, 0, data, 0, magic.length);
         return data;
+    }
+
+    /** 真实可解码的 2x2 PNG，供正常上传用例使用 */
+    private static byte[] realPng() throws IOException {
+        BufferedImage image = new BufferedImage(2, 2, BufferedImage.TYPE_INT_RGB);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ImageIO.write(image, "png", out);
+        return out.toByteArray();
     }
 
     // ---------------- 评价 ----------------
@@ -85,7 +121,7 @@ class P11EvaluationUploadApiTest {
 
     @Test
     void studentCanPostEvaluation() throws Exception {
-        String token = login("zhangsan");
+        String token = freshStudent();
         String body = mockMvc.perform(post("/api/activities/1/evaluations")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -102,7 +138,7 @@ class P11EvaluationUploadApiTest {
 
     @Test
     void duplicateEvaluationIsRejected() throws Exception {
-        String token = login("zhangsan");
+        String token = freshStudent();
         mockMvc.perform(post("/api/activities/1/evaluations")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -119,7 +155,7 @@ class P11EvaluationUploadApiTest {
 
     @Test
     void bannedWordEvaluationIsRejected() throws Exception {
-        String token = login("zhangsan");
+        String token = freshStudent();
         mockMvc.perform(post("/api/activities/1/evaluations")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -167,7 +203,7 @@ class P11EvaluationUploadApiTest {
     @Test
     void validPngIsAcceptedAndStored() throws Exception {
         String token = login("zhangsan");
-        MockMultipartFile file = new MockMultipartFile("file", "cover.png", "image/png", pngBytes(64));
+        MockMultipartFile file = new MockMultipartFile("file", "cover.png", "image/png", realPng());
 
         String body = mockMvc.perform(multipart("/api/activities/1/attachments").file(file)
                         .header("Authorization", "Bearer " + token))
@@ -180,6 +216,17 @@ class P11EvaluationUploadApiTest {
         Path stored = Paths.get("storage", "uploads", storedName);
         assertThat(Files.exists(stored)).isTrue();
         Files.deleteIfExists(stored);
+    }
+
+    @Test
+    void fakePngWithMagicOnlyIsRejected() throws Exception {
+        String token = login("zhangsan");
+        MockMultipartFile file = new MockMultipartFile("file", "fake.png", "image/png", pngBytes(64));
+
+        mockMvc.perform(multipart("/api/activities/1/attachments").file(file)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(400));
     }
 
     @Test

@@ -93,14 +93,28 @@ public class FileStorageService {
         if (!mimeSet.contains(contentType)) {
             fail(original, size, "MIME 类型不在白名单");
         }
-        byte[] header = readHeader(file);
+        byte[] bytes;
+        try {
+            bytes = file.getBytes();
+        } catch (IOException e) {
+            throw new BizException(400, "图片读取失败");
+        }
+        byte[] header = java.util.Arrays.copyOf(bytes, Math.min(8, bytes.length));
         if (!magicMatches(ext, header)) {
             fail(original, size, "magic bytes 不匹配");
+        }
+        // magic 只能证明“像图片”，再解码一次才能挡住伪造头部的文件
+        try {
+            if (javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(bytes)) == null) {
+                fail(original, size, "不是有效的图片文件");
+            }
+        } catch (IOException e) {
+            fail(original, size, "不是有效的图片文件");
         }
 
         String storedName = UUID.randomUUID().toString().replace("-", "") + "." + ext;
         try {
-            Files.copy(file.getInputStream(), root.resolve(storedName));
+            Files.write(root.resolve(storedName), bytes);
         } catch (IOException e) {
             fail(original, size, "写盘失败");
         }

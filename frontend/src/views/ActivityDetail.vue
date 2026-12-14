@@ -297,9 +297,12 @@ const evalRating = ref(5)
 const evalContent = ref('')
 const evalAnonymous = ref(false)
 const evalSubmitting = ref(false)
-const gallery = computed(() => attachments.value.length > 0
-  ? attachments.value.map((item) => item.url)
-  : localGallery)
+const gallery = computed(() => {
+  const uploaded = attachments.value.map((item) => item.url)
+  if (uploaded.length === 0) return localGallery
+  // 上传图优先，不足 3 张时用本地示意图补齐，避免演示时只剩一张图
+  return [...uploaded, ...localGallery].slice(0, Math.max(3, uploaded.length))
+})
 const comments = ref([])
 const commentText = ref('')
 const commentSending = ref(false)
