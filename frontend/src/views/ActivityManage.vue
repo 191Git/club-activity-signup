@@ -3,7 +3,6 @@
     <div class="head">
       <div>
         <h2 class="title">活动管理</h2>
-        <p class="text-muted">新建草稿 → 提交学校审批 → 审批通过后发布上线</p>
       </div>
       <el-button type="primary" @click="openCreate">新建活动</el-button>
     </div>
@@ -21,7 +20,9 @@
         <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
       </el-select>
       <el-button @click="handleSearch">查询</el-button>
-      <el-button link @click="resetFilters">重置</el-button>
+      <el-tooltip content="清空筛选条件" placement="top">
+        <span><el-button link @click="resetFilters">重置</el-button></span>
+      </el-tooltip>
     </div>
 
     <el-table v-loading="loading" :data="rows" border stripe style="width: 100%">
@@ -46,28 +47,23 @@
       <el-table-column label="报名" width="100">
         <template #default="{ row }">{{ row.registeredCount }} / {{ row.capacity }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="300" fixed="right">
+      <el-table-column label="操作" width="330" fixed="right">
         <template #default="{ row }">
-          <el-button
-            v-if="['DRAFT', 'REJECTED'].includes(row.approvalStatus)"
-            link
-            type="primary"
-            @click="openEdit(row)"
-          >编辑</el-button>
-          <el-button
-            v-if="['DRAFT', 'REJECTED'].includes(row.approvalStatus)"
-            link
-            type="success"
-            @click="onSubmit(row)"
-          >提交审批</el-button>
-          <el-button v-if="row.approvalStatus === 'PENDING'" link type="warning" @click="onWithdraw(row)">撤回</el-button>
-          <el-button v-if="row.approvalStatus === 'APPROVED'" link type="success" @click="onPublish(row)">发布</el-button>
-          <el-button
-            v-if="row.approvalStatus !== 'PENDING'"
-            link
-            type="danger"
-            @click="onDelete(row)"
-          >删除</el-button>
+          <el-tooltip v-if="['DRAFT', 'REJECTED'].includes(row.approvalStatus)" content="编辑该活动" placement="top">
+            <span><el-button link type="primary" @click="openEdit(row)">编辑</el-button></span>
+          </el-tooltip>
+          <el-tooltip v-if="['DRAFT', 'REJECTED'].includes(row.approvalStatus)" content="提交学校审批" placement="top">
+            <span><el-button link type="success" @click="onSubmit(row)">提交审批</el-button></span>
+          </el-tooltip>
+          <el-tooltip v-if="row.approvalStatus === 'PENDING'" content="撤回审批申请" placement="top">
+            <span><el-button type="warning" plain size="small" @click="onWithdraw(row)">撤回</el-button></span>
+          </el-tooltip>
+          <el-tooltip v-if="row.approvalStatus === 'APPROVED'" content="发布该活动" placement="top">
+            <span><el-button link type="success" @click="onPublish(row)">发布</el-button></span>
+          </el-tooltip>
+          <el-tooltip v-if="row.approvalStatus !== 'PENDING'" content="删除该活动，不可恢复" placement="top">
+            <span><el-button type="danger" plain size="small" @click="onDelete(row)">删除</el-button></span>
+          </el-tooltip>
         </template>
       </el-table-column>
     </el-table>
@@ -327,11 +323,16 @@ async function onSubmit(row) {
 
 async function onWithdraw(row) {
   try {
+    await ElMessageBox.confirm(`确定撤回「${row.title}」的审批申请吗？`, '撤回确认', {
+      type: 'warning',
+      confirmButtonText: '撤回',
+      cancelButtonText: '取消'
+    })
     await withdrawActivity(row.id)
     ElMessage.success('已撤回审批申请')
     await load()
   } catch (e) {
-    ElMessage.error(e.message)
+    if (e !== 'cancel' && e?.message) ElMessage.error(e.message)
   }
 }
 

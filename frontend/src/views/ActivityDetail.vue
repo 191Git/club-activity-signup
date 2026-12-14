@@ -144,7 +144,7 @@
               </div>
               <p class="comment-content">{{ comment.content }}</p>
               <div class="comment-actions">
-                <el-tooltip :disabled="!comment.mine" content="不能给自己发私信" placement="top">
+                <el-tooltip :content="comment.mine ? '不能给自己发私信' : '私信该用户'" placement="top">
                   <span>
                     <el-button link size="small" :disabled="comment.mine" @click="dmComment(comment)">私信</el-button>
                   </span>

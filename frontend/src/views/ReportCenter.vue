@@ -29,8 +29,12 @@
       <el-table-column label="操作" width="210" fixed="right">
         <template #default="{ row }">
           <template v-if="row.status === 'PENDING'">
-            <el-button size="small" @click="handle(row, 'DISMISS')">驳回</el-button>
-            <el-button size="small" type="danger" @click="handle(row, 'DELETE_TARGET')">删除内容</el-button>
+            <el-tooltip content="驳回该举报" placement="top">
+              <span><el-button size="small" @click="handle(row, 'DISMISS')">驳回</el-button></span>
+            </el-tooltip>
+            <el-tooltip content="删除被举报内容" placement="top">
+              <span><el-button size="small" type="danger" @click="handle(row, 'DELETE_TARGET')">删除内容</el-button></span>
+            </el-tooltip>
           </template>
           <span v-else class="text-muted">已处理</span>
         </template>
