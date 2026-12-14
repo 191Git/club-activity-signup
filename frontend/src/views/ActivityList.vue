@@ -3,17 +3,10 @@
     <div class="list-head">
       <div>
         <h2 class="title">活动广场</h2>
-        <p class="text-muted">按状态分区展示：即将开始 / 进行中 / 已结束；使用顶部搜索框与分类筛选</p>
-      </div>
-      <div class="filters">
-        <el-tag v-if="keyword" closable @close="clearKeyword">搜索：{{ keyword }}</el-tag>
-        <el-select v-model="category" placeholder="全部分类" clearable style="width: 160px" @change="loadAll">
-          <el-option v-for="item in categories" :key="item.value" :label="item.label" :value="item.value" />
-        </el-select>
       </div>
     </div>
 
-    <section v-for="group in visibleGroups" :key="group.key" class="group">
+    <section v-for="group in visibleGroups" :key="group.key" class="group" :class="'group-' + group.key">
       <div class="group-head">
         <h3>{{ group.title }}</h3>
         <span class="group-count">{{ group.items.length }} 场</span>
@@ -74,16 +67,6 @@ const router = useRouter()
 const route = useRoute()
 const routeKeyword = () => (typeof route.query.keyword === 'string' ? route.query.keyword : '')
 
-const categories = [
-  { value: 'LECTURE', label: '学术讲座' },
-  { value: 'ARTS', label: '文体艺术' },
-  { value: 'SPORTS', label: '体育竞技' },
-  { value: 'VOLUNTEER', label: '志愿服务' },
-  { value: 'CONTEST', label: '竞赛比拼' },
-  { value: 'RECRUIT', label: '社团纳新' },
-  { value: 'OTHER', label: '其他' }
-]
-
 // 后端 /api/activities 支持 status 参数；分段后每段各取前 6 条
 const groups = reactive([
   { key: 'NOT_STARTED', title: '即将开始', items: [], loading: false },
@@ -92,7 +75,6 @@ const groups = reactive([
 ])
 
 const keyword = ref(routeKeyword())
-const category = ref('')
 const loading = ref(false)
 
 // 支持首页统计卡跳转 /activities?status=ONGOING，只显示对应分区
@@ -108,8 +90,7 @@ async function loadGroup(group) {
       page: 0,
       size: 6,
       status: group.key,
-      keyword: keyword.value || undefined,
-      category: category.value || undefined
+      keyword: keyword.value || undefined
     })
     group.items = res.data.content
   } catch (e) {
@@ -127,10 +108,6 @@ async function loadAll() {
   } finally {
     loading.value = false
   }
-}
-
-function clearKeyword() {
-  router.replace({ path: '/activities' })
 }
 
 function goDetail(id) {
@@ -184,6 +161,9 @@ onMounted(loadAll)
 .title {
   margin: 0 0 4px;
   color: #10243a;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
 }
 
 .filters {
@@ -198,22 +178,54 @@ onMounted(loadAll)
 
 .group-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 10px;
   margin-bottom: 14px;
-  padding-left: 12px;
+  padding: 8px 14px;
   border-left: 4px solid #e04a1f;
+  border-radius: 0 10px 10px 0;
 }
 
 .group-head h3 {
   margin: 0;
-  font-size: 19px;
+  font-size: 22px;
+  font-weight: 800;
   color: #10243a;
 }
 
 .group-count {
   font-size: 12.5px;
   color: #55677c;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #ffffff;
+}
+
+.group-NOT_STARTED .group-head {
+  border-left-color: #1f5f8b;
+  background: #eef5fb;
+}
+
+.group-NOT_STARTED .group-head h3 {
+  color: #123a5e;
+}
+
+.group-ONGOING .group-head {
+  border-left-color: #e04a1f;
+  background: #fdf1ec;
+}
+
+.group-ONGOING .group-head h3 {
+  color: #b93a12;
+}
+
+.group-FINISHED .group-head {
+  border-left-color: #8a97a8;
+  background: #f1f3f6;
+}
+
+.group-FINISHED .group-head h3 {
+  color: #5b6778;
 }
 
 .grid {
