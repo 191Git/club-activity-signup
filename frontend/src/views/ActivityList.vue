@@ -3,21 +3,13 @@
     <div class="list-head">
       <div>
         <h2 class="title">活动广场</h2>
-        <p class="text-muted">按状态分区展示：即将开始 / 进行中 / 已结束；支持关键词与分类筛选</p>
+        <p class="text-muted">按状态分区展示：即将开始 / 进行中 / 已结束；使用顶部搜索框与分类筛选</p>
       </div>
       <div class="filters">
-        <el-input
-          v-model="keyword"
-          placeholder="搜索活动 / 主办方 / 地点"
-          clearable
-          style="width: 240px"
-          @keyup.enter="handleSearch"
-          @clear="handleSearch"
-        />
-        <el-select v-model="category" placeholder="全部分类" clearable style="width: 150px" @change="handleSearch">
+        <el-tag v-if="keyword" closable @close="clearKeyword">搜索：{{ keyword }}</el-tag>
+        <el-select v-model="category" placeholder="全部分类" clearable style="width: 160px" @change="loadAll">
           <el-option v-for="item in categories" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
-        <el-button type="primary" :loading="loading" @click="handleSearch">搜索</el-button>
       </div>
     </div>
 
@@ -37,7 +29,10 @@
           <div class="card-body">
             <div class="card-top">
               <el-tag size="small" effect="plain">{{ item.categoryLabel }}</el-tag>
-              <el-tag size="small" :type="statusType(item.status)">{{ item.statusLabel }}</el-tag>
+              <div class="card-tags">
+                <span v-if="item.heatLevel === 'hot'" class="hot-badge">🔥 人气爆棚</span>
+                <el-tag size="small" :type="statusType(item.status)">{{ item.statusLabel }}</el-tag>
+              </div>
             </div>
 
             <h3 class="card-title">{{ item.title }}</h3>
@@ -71,13 +66,13 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { fetchActivities } from '../api/activity'
 
 const router = useRouter()
 const route = useRoute()
-const initialKeyword = typeof route.query.keyword === 'string' ? route.query.keyword : ''
+const routeKeyword = () => (typeof route.query.keyword === 'string' ? route.query.keyword : '')
 
 const categories = [
   { value: 'LECTURE', label: '学术讲座' },
@@ -89,14 +84,14 @@ const categories = [
   { value: 'OTHER', label: '其他' }
 ]
 
-// 后端 /api/activities 支持 status 参数；分段后每段各取前 6 条，不再使用全局分页器
+// 后端 /api/activities 支持 status 参数；分段后每段各取前 6 条
 const groups = reactive([
   { key: 'NOT_STARTED', title: '即将开始', items: [], loading: false },
   { key: 'ONGOING', title: '进行中', items: [], loading: false },
   { key: 'FINISHED', title: '已结束', items: [], loading: false }
 ])
 
-const keyword = ref(initialKeyword)
+const keyword = ref(routeKeyword())
 const category = ref('')
 const loading = ref(false)
 
@@ -128,8 +123,8 @@ async function loadAll() {
   }
 }
 
-function handleSearch() {
-  loadAll()
+function clearKeyword() {
+  router.replace({ path: '/activities' })
 }
 
 function goDetail(id) {
@@ -161,6 +156,11 @@ function formatRange(start, end) {
   if (!e) return head
   return `${head} ~ ${pad(e.getHours())}:${pad(e.getMinutes())}`
 }
+
+watch(() => route.query.keyword, (val) => {
+  keyword.value = typeof val === 'string' ? val : ''
+  loadAll()
+})
 
 onMounted(loadAll)
 </script>
@@ -280,6 +280,21 @@ onMounted(loadAll)
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+
+.card-tags {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hot-badge {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(224, 74, 31, 0.9);
+  color: #fff;
+  white-space: nowrap;
 }
 
 .card-top :deep(.el-tag) {

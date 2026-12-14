@@ -8,14 +8,45 @@
         </router-link>
 
         <nav class="nav">
-          <router-link to="/" class="nav-item">首页</router-link>
-          <router-link to="/activities" class="nav-item">活动广场</router-link>
-          <router-link v-if="userStore.isLoggedIn && userStore.role !== 'STUDENT'" to="/activities" class="nav-item">组队招募</router-link>
-          <router-link v-if="userStore.isLoggedIn" to="/messages" class="nav-item">我的私信</router-link>
-          <router-link v-if="canModerate" to="/reports" class="nav-item">举报管理</router-link>
-          <router-link v-if="canViewStats" to="/stats" class="nav-item">数据看板</router-link>
-          <router-link v-if="canManage" to="/admin/activities" class="nav-item">活动管理</router-link>
-          <router-link v-if="canApprove" to="/approvals" class="nav-item">学校审批</router-link>
+          <router-link
+            to="/"
+            class="nav-item"
+            exact-active-class="nav-active"
+          >首页</router-link>
+          <router-link
+            to="/activities"
+            class="nav-item"
+            exact-active-class="nav-active"
+          >活动广场</router-link>
+          <router-link
+            to="/teams"
+            class="nav-item"
+            exact-active-class="nav-active"
+          >组队招募</router-link>
+
+          <template v-if="!compact">
+            <router-link
+              v-for="item in extraItems"
+              :key="item.to"
+              :to="item.to"
+              class="nav-item"
+              exact-active-class="nav-active"
+            >{{ item.label }}</router-link>
+          </template>
+
+          <el-dropdown v-else trigger="click" @command="go">
+            <span class="nav-item more" :class="{ 'nav-active': isExtraActive }">更多</span>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item
+                  v-for="item in extraItems"
+                  :key="item.to"
+                  :command="item.to"
+                  :class="{ 'dropdown-active': isActive(item.to) }"
+                >{{ item.label }}</el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
         </nav>
 
         <form class="search" @submit.prevent="onSearch">
@@ -42,18 +73,43 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from './stores/user'
 
 const router = useRouter()
+const route = useRoute()
 const userStore = useUserStore()
 const keyword = ref('')
+const compact = ref(false)
 const canManage = computed(() => ['ADMIN', 'SUPER_ADMIN'].includes(userStore.role))
 const canApprove = computed(() => ['SCHOOL', 'SUPER_ADMIN'].includes(userStore.role))
 const canViewStats = computed(() => ['ADMIN', 'SCHOOL', 'SUPER_ADMIN'].includes(userStore.role))
 const canModerate = computed(() => ['ADMIN', 'SCHOOL', 'SUPER_ADMIN'].includes(userStore.role))
+
+// 菜单较多时收进「更多」，避免挤压搜索框
+const extraItems = computed(() => {
+  const items = []
+  if (userStore.isLoggedIn) {
+    items.push({ label: '我的私信', to: '/messages' })
+  }
+  if (canModerate.value) items.push({ label: '举报管理', to: '/reports' })
+  if (canViewStats.value) items.push({ label: '数据看板', to: '/stats' })
+  if (canManage.value) items.push({ label: '活动管理', to: '/admin/activities' })
+  if (canApprove.value) items.push({ label: '学校审批', to: '/approvals' })
+  return items
+})
+
+const isExtraActive = computed(() => extraItems.value.some((item) => route.path === item.to))
+
+function isActive(path) {
+  return route.path === path
+}
+
+function go(path) {
+  router.push(path)
+}
 
 const roleTagType = computed(() => {
   switch (userStore.role) {
@@ -61,6 +117,8 @@ const roleTagType = computed(() => {
       return 'warning'
     case 'SCHOOL':
       return 'success'
+    case 'SUPER_ADMIN':
+      return 'danger'
     default:
       return 'info'
   }
@@ -71,11 +129,24 @@ function onSearch() {
   router.push({ path: '/activities', query: text ? { keyword: text } : {} })
 }
 
+function syncCompact() {
+  compact.value = window.innerWidth < 1200
+}
+
 function logout() {
   userStore.clear()
   ElMessage.success('已退出登录')
   router.replace('/login')
 }
+
+onMounted(() => {
+  syncCompact()
+  window.addEventListener('resize', syncCompact)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('resize', syncCompact)
+})
 </script>
 
 <style scoped>
@@ -91,12 +162,12 @@ function logout() {
 }
 
 .header-inner {
-  max-width: 1180px;
+  max-width: 1240px;
   margin: 0 auto;
   height: 64px;
   display: flex;
   align-items: center;
-  gap: 26px;
+  gap: 18px;
   padding: 0 20px;
 }
 
@@ -129,32 +200,35 @@ function logout() {
 .nav {
   display: flex;
   align-items: stretch;
-  gap: 20px;
+  gap: 18px;
   flex: 1;
   min-width: 0;
   height: 64px;
+  white-space: nowrap;
 }
 
 .nav-item {
   position: relative;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   color: #44546a;
   text-decoration: none;
   font-size: 14px;
   white-space: nowrap;
+  flex: none;
+  cursor: pointer;
 }
 
 .nav-item:hover {
   color: #123a5e;
 }
 
-.nav-item.router-link-active {
+.nav-active {
   color: #123a5e;
   font-weight: 600;
 }
 
-.nav-item.router-link-active::after {
+.nav-active::after {
   content: "";
   position: absolute;
   left: 0;
@@ -165,11 +239,17 @@ function logout() {
   background: #e04a1f;
 }
 
+.nav-item.more {
+  padding: 0 4px;
+}
+
 .search {
   display: flex;
   align-items: center;
   flex: none;
+  width: 220px;
   height: 34px;
+  margin-left: auto;
   border: 1px solid #dfe6ef;
   border-radius: 8px;
   overflow: hidden;
@@ -177,11 +257,12 @@ function logout() {
 }
 
 .search input {
-  width: 190px;
+  flex: 1;
+  min-width: 0;
   border: 0;
   outline: 0;
   background: transparent;
-  padding: 0 12px;
+  padding: 0 10px;
   font-size: 13px;
   color: #10243a;
 }
@@ -189,11 +270,12 @@ function logout() {
 .search button {
   height: 100%;
   border: 0;
-  padding: 0 14px;
+  padding: 0 12px;
   background: #123a5e;
   color: #fff;
   font-size: 13px;
   cursor: pointer;
+  flex: none;
 }
 
 .user-box {
@@ -206,6 +288,7 @@ function logout() {
 .user-name {
   font-size: 14px;
   color: #10243a;
+  white-space: nowrap;
 }
 
 .register-btn {
@@ -226,6 +309,20 @@ function logout() {
 }
 
 @media (max-width: 1080px) {
+  .header-inner {
+    gap: 12px;
+  }
+
+  .search {
+    width: 180px;
+  }
+
+  .user-name {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
   .search {
     display: none;
   }

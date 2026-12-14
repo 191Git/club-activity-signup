@@ -22,6 +22,11 @@ const routes = [
     component: () => import('../views/ActivityDetail.vue')
   },
   {
+    path: '/teams',
+    name: 'teams',
+    component: () => import('../views/Teams.vue')
+  },
+  {
     path: '/admin/activities',
     name: 'admin-activities',
     component: () => import('../views/ActivityManage.vue'),
