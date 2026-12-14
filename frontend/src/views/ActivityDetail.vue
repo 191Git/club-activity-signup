@@ -793,6 +793,7 @@ onUnmounted(() => {
 
 <style scoped>
 .detail {
+  --block-gap: 22px;
   max-width: 1120px;
   margin: 0 auto;
   padding: 0 20px 40px;
@@ -811,16 +812,16 @@ onUnmounted(() => {
 
 .back-title {
   text-align: center;
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 21px;
+  font-weight: 700;
   color: #10243a;
 }
 
 .top-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  gap: 16px;
-  margin-top: 16px;
+  gap: var(--block-gap);
+  margin-top: var(--block-gap);
   align-items: stretch;
 }
 
@@ -913,7 +914,7 @@ onUnmounted(() => {
 
 .block {
   border-radius: 12px;
-  margin-bottom: 16px;
+  margin-bottom: var(--block-gap);
 }
 
 .block-title {
@@ -925,7 +926,7 @@ onUnmounted(() => {
 .info-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 18px;
+  gap: 16px 24px;
   font-size: 13.5px;
 }
 
@@ -1176,7 +1177,7 @@ onUnmounted(() => {
 
 .call-block {
   max-width: 560px;
-  margin: 0 auto 16px;
+  margin: 0 auto var(--block-gap);
 }
 
 .call-block .block-title {
