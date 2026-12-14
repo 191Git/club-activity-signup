@@ -237,18 +237,42 @@
 
       <el-empty v-else-if="!loading" description="活动不存在或未发布" />
 
-      <div class="petals" aria-hidden="true">
-        <span
-          v-for="petal in petals"
-          :key="petal.id"
-          class="petal"
-          :style="{
-            left: petal.left + '%',
-            fontSize: petal.size + 'px',
-            animationDelay: petal.delay + 'ms',
-            animationDuration: petal.duration + 'ms'
-          }"
-        >{{ petal.emoji }}</span>
+      <div class="fx-layer" aria-hidden="true">
+        <template v-for="fx in petals" :key="fx.id">
+          <span
+            v-if="fx.kind === 'petal'"
+            class="petal-shape"
+            :class="'shape-' + fx.shape"
+            :style="{
+              left: fx.left + '%',
+              width: fx.size + 'px',
+              height: fx.size + 'px',
+              background: fx.color,
+              animationDelay: fx.delay + 'ms',
+              animationDuration: fx.duration + 'ms'
+            }"
+          ></span>
+          <span
+            v-else-if="fx.kind === 'leaf'"
+            class="leaf-fx"
+            :style="{
+              left: fx.left + '%',
+              fontSize: fx.size + 'px',
+              animationDelay: fx.delay + 'ms',
+              animationDuration: fx.duration + 'ms'
+            }"
+          >{{ fx.emoji }}</span>
+          <span
+            v-else
+            class="wish-text-fx"
+            :style="{
+              left: fx.left + '%',
+              fontSize: fx.size + 'px',
+              animationDelay: fx.delay + 'ms',
+              animationDuration: fx.duration + 'ms'
+            }"
+          >期待中</span>
+        </template>
       </div>
     </div>
   </div>
@@ -473,28 +497,69 @@ async function onCelebration(type) {
   try {
     const res = await celebrate(activityId, type)
     counts.value = res.data
-    spawnPetals(res.data.totalClicks)
+    if (type === 'CELEBRATE') {
+      spawnCelebration(res.data.totalClicks)
+    } else {
+      spawnWish(res.data.totalClicks)
+    }
   } catch (e) {
     ElMessage.error(e.message)
   }
 }
 
-function spawnPetals(totalClicks) {
-  const count = Math.min(8 + totalClicks * 2, 80)
-  const emojis = ['🌸', '🌺', '🌻', '🍃', '🎂']
-  const now = Date.now()
-  petals.value = Array.from({ length: count }, (_, i) => ({
-    id: now + i,
-    left: Math.random() * 100,
-    delay: Math.random() * 1500,
-    duration: 3000 + Math.random() * 2000,
-    size: 14 + Math.random() * 16,
-    emoji: emojis[i % emojis.length]
-  }))
+function scheduleClear() {
   if (petalTimer) clearTimeout(petalTimer)
   petalTimer = window.setTimeout(() => {
     petals.value = []
-  }, 5200)
+  }, 5600)
+}
+
+function spawnWish(totalClicks) {
+  const leafCount = Math.min(6 + totalClicks * 2, 40)
+  const textCount = Math.min(2 + Math.floor(totalClicks / 3), 8)
+  const now = Date.now()
+  const emojis = ['🍃', '🌿', '🌱']
+  const items = []
+  for (let i = 0; i < leafCount; i++) {
+    items.push({
+      id: now + i,
+      kind: 'leaf',
+      emoji: emojis[i % emojis.length],
+      left: Math.random() * 96,
+      delay: Math.random() * 1500,
+      duration: 3200 + Math.random() * 2000,
+      size: 16 + Math.random() * 14
+    })
+  }
+  for (let i = 0; i < textCount; i++) {
+    items.push({
+      id: now + 1000 + i,
+      kind: 'text',
+      left: 6 + Math.random() * 78,
+      delay: 200 + Math.random() * 1400,
+      duration: 3200 + Math.random() * 1600,
+      size: 20 + Math.random() * 12
+    })
+  }
+  petals.value = items
+  scheduleClear()
+}
+
+function spawnCelebration(totalClicks) {
+  const count = Math.min(8 + totalClicks * 2, 80)
+  const colors = ['#ffb7c5', '#ff9ebb', '#ffd1dc', '#f78fb3', '#ffc4d6', '#f9a8c9']
+  const now = Date.now()
+  petals.value = Array.from({ length: count }, (_, i) => ({
+    id: now + i,
+    kind: 'petal',
+    shape: i % 3,
+    left: Math.random() * 98,
+    delay: Math.random() * 1500,
+    duration: 3000 + Math.random() * 2000,
+    size: 12 + Math.random() * 14,
+    color: colors[i % colors.length]
+  }))
+  scheduleClear()
 }
 
 async function loadAttachments() {
@@ -931,22 +996,56 @@ onUnmounted(() => {
   font-size: 13px;
 }
 
+.call-block {
+  max-width: 560px;
+  margin: 0 auto 16px;
+}
+
+.call-block .block-title {
+  text-align: center;
+}
+
 .celebrate-row {
   display: flex;
-  gap: 12px;
+  justify-content: center;
+  gap: 18px;
   flex-wrap: wrap;
+  margin: 14px 0 6px;
+}
+
+.wish-btn,
+.celeb-btn {
+  height: 52px;
+  padding: 0 30px;
+  border-radius: 26px;
+  font-size: 16px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .wish-btn {
   background: #eef7ee;
-  border-color: #bfe0bf;
+  border-color: #b9dfb9;
   color: #2f7d32;
+}
+
+.wish-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px rgba(47, 125, 50, 0.18);
 }
 
 .celeb-btn {
   background: #fdeef4;
-  border-color: #f3c2d6;
+  border-color: #f3bcd3;
   color: #b4235a;
+}
+
+.celeb-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px rgba(180, 35, 90, 0.18);
 }
 
 .count {
@@ -1035,7 +1134,7 @@ onUnmounted(() => {
   align-items: center;
 }
 
-.petals {
+.fx-layer {
   position: fixed;
   inset: 0;
   pointer-events: none;
@@ -1043,25 +1142,94 @@ onUnmounted(() => {
   overflow: hidden;
 }
 
-.petal {
+.petal-shape {
   position: absolute;
   top: -40px;
+  opacity: 0.92;
+  border-radius: 0 100% 0 100%;
+  box-shadow: inset -2px -2px 4px rgba(0, 0, 0, 0.08);
   animation-name: petal-fall;
   animation-timing-function: linear;
   animation-fill-mode: forwards;
 }
 
+.petal-shape.shape-1 {
+  border-radius: 60% 40% 60% 40% / 50% 50% 50% 50%;
+}
+
+.petal-shape.shape-2 {
+  border-radius: 50% 50% 50% 0;
+}
+
+.leaf-fx {
+  position: absolute;
+  top: -40px;
+  animation-name: leaf-fall;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+.wish-text-fx {
+  position: absolute;
+  top: -50px;
+  color: #2f7d32;
+  font-weight: 700;
+  text-shadow: 0 2px 8px rgba(255, 255, 255, 0.8);
+  animation-name: text-fall;
+  animation-timing-function: ease-in;
+  animation-fill-mode: forwards;
+  white-space: nowrap;
+}
+
 @keyframes petal-fall {
   0% {
-    transform: translateY(0) rotate(0deg);
+    transform: translateY(0) rotate(0deg) translateX(0);
     opacity: 0;
   }
   10% {
     opacity: 1;
   }
+  50% {
+    transform: translateY(55vh) rotate(200deg) translateX(30px);
+  }
   100% {
-    transform: translateY(105vh) rotate(420deg);
+    transform: translateY(105vh) rotate(460deg) translateX(-24px);
     opacity: 0.85;
+  }
+}
+
+@keyframes leaf-fall {
+  0% {
+    transform: translateY(0) rotate(-15deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  50% {
+    transform: translateY(52vh) translateX(-26px) rotate(18deg);
+  }
+  100% {
+    transform: translateY(105vh) translateX(22px) rotate(-22deg);
+    opacity: 0.9;
+  }
+}
+
+@keyframes text-fall {
+  0% {
+    transform: translateY(0) scale(0.85);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(10vh) scale(1);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(60vh) scale(1.05);
+    opacity: 0;
   }
 }
 </style>
