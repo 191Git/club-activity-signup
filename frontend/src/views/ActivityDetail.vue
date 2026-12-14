@@ -143,9 +143,17 @@
                 <span class="comment-time">{{ comment.createdAtText }}</span>
               </div>
               <p class="comment-content">{{ comment.content }}</p>
-              <div v-if="userStore.isLoggedIn && !comment.mine" class="comment-actions">
-                <el-button link size="small" @click="dmComment(comment)">私信</el-button>
-                <el-button link size="small" type="danger" @click="reportCommentAction(comment)">举报</el-button>
+              <div class="comment-actions">
+                <el-tooltip :disabled="!comment.mine" content="不能给自己发私信" placement="top">
+                  <span>
+                    <el-button link size="small" :disabled="comment.mine" @click="dmComment(comment)">私信</el-button>
+                  </span>
+                </el-tooltip>
+                <el-tooltip content="举报该内容" placement="top">
+                  <span>
+                    <el-button link size="small" type="danger" @click="reportCommentAction(comment)">举报</el-button>
+                  </span>
+                </el-tooltip>
               </div>
             </div>
           </div>
@@ -427,6 +435,10 @@ async function submitComment() {
 }
 
 async function dmComment(comment) {
+  if (!userStore.isLoggedIn) {
+    router.push({ path: '/login', query: { redirect: route.fullPath } })
+    return
+  }
   try {
     const res = await fetchCommentPeer(comment.id)
     router.push({ path: '/messages', query: { peer: res.data.peerRef, nickname: res.data.nickname } })
@@ -436,6 +448,10 @@ async function dmComment(comment) {
 }
 
 async function reportCommentAction(comment) {
+  if (!userStore.isLoggedIn) {
+    router.push({ path: '/login', query: { redirect: route.fullPath } })
+    return
+  }
   try {
     const { value } = await ElMessageBox.prompt('请填写举报原因', '举报留言', {
       inputPlaceholder: '如：辱骂、广告、与活动无关',
