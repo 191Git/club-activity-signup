@@ -234,12 +234,14 @@ onUnmounted(() => {
 .nav-active::after {
   content: "";
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 50%;
+  right: auto;
+  bottom: 6px;
+  width: 60%;
+  transform: translateX(-50%);
   height: 3px;
-  border-radius: 3px 3px 0 0;
-  background: #e04a1f;
+  border-radius: 999px;
+  background: var(--club-accent);
 }
 
 .nav-item.more {
