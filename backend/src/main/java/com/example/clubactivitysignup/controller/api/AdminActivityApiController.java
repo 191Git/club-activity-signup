@@ -87,6 +87,13 @@ public class AdminActivityApiController {
                 .orElseThrow(() -> new BizException(404, "要修改的活动不存在，可能已被删除"));
         Activity form = new Activity();
         applyFields(form, request);
+        // 未传 college / leaders 时沿用原值，避免编辑时被清空
+        if (request.college() == null) {
+            form.setCollege(existing.getCollege());
+        }
+        if (request.leaders() == null) {
+            form.setLeaders(existing.getLeaders());
+        }
         form.setStatus(request.status() != null ? request.status() : existing.getStatus());
         form.setAllowTeam(request.allowTeam() != null ? request.allowTeam() : existing.isAllowTeam());
         Activity updated = activityService.update(id, form);
@@ -148,6 +155,8 @@ public class AdminActivityApiController {
         form.setEndTime(request.endTime());
         form.setCapacity(request.capacity());
         form.setDescription(request.description());
+        form.setCollege(request.college());
+        form.setLeaders(request.leaders());
     }
 
     private void validateTimeRange(ActivityUpsertRequest request) {

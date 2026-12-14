@@ -51,6 +51,16 @@ public class Activity {
     @Column(nullable = false, length = 60)
     private String organizer;
 
+    /** 主办学院，选填。 */
+    @Size(max = 100, message = "主办学院名称过长")
+    @Column(length = 100)
+    private String college;
+
+    /** 活动负责人，多人用英文逗号分隔。 */
+    @Size(max = 255, message = "活动负责人过长")
+    @Column(length = 255)
+    private String leaders;
+
     @NotBlank(message = "请填写活动地点")
     @Size(max = 100, message = "活动地点过长")
     @Column(nullable = false, length = 100)
@@ -418,6 +428,22 @@ public class Activity {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public String getCollege() {
+        return college;
+    }
+
+    public void setCollege(String college) {
+        this.college = college;
+    }
+
+    public String getLeaders() {
+        return leaders;
+    }
+
+    public void setLeaders(String leaders) {
+        this.leaders = leaders;
     }
 
     public int getRegisteredCount() {

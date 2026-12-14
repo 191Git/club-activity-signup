@@ -45,6 +45,12 @@ public record ActivityUpsertRequest(
         @Size(max = 2000, message = "活动简介不能超过 2000 个字符")
         String description,
 
+        @Size(max = 100, message = "主办学院名称过长")
+        String college,
+
+        @Size(max = 255, message = "活动负责人过长")
+        String leaders,
+
         /** 可空：修改时沿用原值。 */
         Boolean allowTeam
 ) {
