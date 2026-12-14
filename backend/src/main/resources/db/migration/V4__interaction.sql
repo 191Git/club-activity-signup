@@ -2,9 +2,6 @@
 -- 增量迁移 v4：浏览数 / 期待 / 讨论区
 -- 适用：已执行过 v2/v3 脚本的数据库；可重复执行
 -- ============================================================
-
-USE club_signup;
-
 -- 1. 活动浏览次数
 SET @exist := (SELECT COUNT(*) FROM information_schema.COLUMNS
                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'activity' AND COLUMN_NAME = 'view_count');

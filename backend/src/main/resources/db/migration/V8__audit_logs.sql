@@ -2,9 +2,6 @@
 -- 增量迁移 v8：审计日志表
 -- 记录管理员/学校审批员的关键操作；不记录 token、密码与请求体
 -- ============================================================
-
-USE club_signup;
-
 CREATE TABLE IF NOT EXISTS audit_logs (
     id          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
     actor_id    BIGINT       NULL COMMENT '操作人ID',

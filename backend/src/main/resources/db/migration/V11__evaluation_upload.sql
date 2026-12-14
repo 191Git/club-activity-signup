@@ -2,9 +2,6 @@
 -- 增量迁移 v11：活动评价 + 活动附件
 -- 说明：评价一个用户对一个活动只能有一条；附件只记录元数据
 -- ============================================================
-
-USE club_signup;
-
 CREATE TABLE IF NOT EXISTS activity_evaluation (
     id           BIGINT        NOT NULL AUTO_INCREMENT COMMENT '主键',
     activity_id  BIGINT        NOT NULL COMMENT '活动ID',
