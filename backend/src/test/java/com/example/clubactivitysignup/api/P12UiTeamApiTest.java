@@ -1,0 +1,173 @@
+package com.example.clubactivitysignup.api;
+
+import com.example.clubactivitysignup.dto.auth.LoginRequest;
+import com.example.clubactivitysignup.entity.Activity;
+import com.example.clubactivitysignup.entity.TeamRecruit;
+import com.example.clubactivitysignup.entity.User;
+import com.example.clubactivitysignup.entity.UserRole;
+import com.example.clubactivitysignup.repository.ActivityRepository;
+import com.example.clubactivitysignup.repository.AuditLogRepository;
+import com.example.clubactivitysignup.repository.PrivateMessageRepository;
+import com.example.clubactivitysignup.repository.RegistrationRepository;
+import com.example.clubactivitysignup.repository.TeamRecruitRepository;
+import com.example.clubactivitysignup.repository.UserRepository;
+import com.example.clubactivitysignup.service.TeamService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.ObjectMapper;
+
+import java.time.LocalDateTime;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * P12 契约测试：组队列表/详情公开、加入联动报名、管理员删队通知与审计。
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Transactional
+class P12UiTeamApiTest {
+
+    @Autowired private MockMvc mockMvc;
+    @Autowired private ObjectMapper objectMapper;
+    @Autowired private TeamService teamService;
+    @Autowired private ActivityRepository activityRepository;
+    @Autowired private TeamRecruitRepository teamRecruitRepository;
+    @Autowired private RegistrationRepository registrationRepository;
+    @Autowired private UserRepository userRepository;
+    @Autowired private PasswordEncoder passwordEncoder;
+    @Autowired private PrivateMessageRepository privateMessageRepository;
+    @Autowired private AuditLogRepository auditLogRepository;
+
+    private String freshStudent(String tag) throws Exception {
+        String username = "p12" + tag + (System.nanoTime() % 100000000L);
+        User user = new User();
+        user.setUsername(username);
+        user.setPassword(passwordEncoder.encode("Test@1234"));
+        user.setRealName("P12 学生");
+        user.setRole(UserRole.STUDENT);
+        user.setCreatedAt(LocalDateTime.now());
+        userRepository.save(user);
+        String body = objectMapper.writeValueAsString(new LoginRequest(username, "Test@1234"));
+        String response = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return objectMapper.readTree(response).path("data").path("token").asText();
+    }
+
+    private TeamRecruit createTeam(User captain, int needed) {
+        Activity activity = activityRepository.findById(1L).orElseThrow();
+        TeamRecruit form = new TeamRecruit();
+        form.setActivity(activity);
+        form.setTitle("P12-队伍-" + System.nanoTime() % 100000);
+        form.setDescription("P12 契约测试队伍");
+        form.setNeededCount(needed);
+        form.setContact("QQ 10001");
+        return teamService.create(form, captain);
+    }
+
+    @Test
+    void publicTeamListAndDetailHideSensitiveFields() throws Exception {
+        String body = mockMvc.perform(get("/api/teams"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(body.toLowerCase()).doesNotContain("phone");
+        assertThat(body.toLowerCase()).doesNotContain("studentid");
+        assertThat(body.toLowerCase()).doesNotContain("password");
+
+        String detail = mockMvc.perform(get("/api/teams/{id}", 1))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.members").isArray())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(detail).contains("匿名同学#");
+        assertThat(detail.toLowerCase()).doesNotContain("phone");
+    }
+
+    @Test
+    void anonymousJoinIsRejected() throws Exception {
+        mockMvc.perform(post("/api/teams/{id}/join", 1))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(1002));
+    }
+
+    @Test
+    void firstJoinCreatesRegistrationAndMember() throws Exception {
+        String token = freshStudent("a");
+        TeamRecruit team = createTeam(userRepository.findById(1L).orElseThrow(), 3);
+        long before = registrationRepository.countByActivityId(1L);
+
+        mockMvc.perform(post("/api/teams/{id}/join", team.getId())
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.newlyRegistered").value(true))
+                .andExpect(jsonPath("$.data.team.memberCount").value(2))
+                .andExpect(jsonPath("$.data.registrationCount").value(before + 1));
+    }
+
+    @Test
+    void duplicateJoinIsRejected() throws Exception {
+        String token = freshStudent("b");
+        TeamRecruit team = createTeam(userRepository.findById(1L).orElseThrow(), 4);
+
+        mockMvc.perform(post("/api/teams/{id}/join", team.getId()).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/teams/{id}/join", team.getId()).header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(400));
+    }
+
+    @Test
+    void fullTeamRejectsNewMember() throws Exception {
+        String tokenA = freshStudent("c");
+        String tokenB = freshStudent("d");
+        TeamRecruit team = createTeam(userRepository.findById(1L).orElseThrow(), 2);
+
+        mockMvc.perform(post("/api/teams/{id}/join", team.getId()).header("Authorization", "Bearer " + tokenA))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/teams/{id}/join", team.getId()).header("Authorization", "Bearer " + tokenB))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(400));
+    }
+
+    @Test
+    void adminDeletesTeamAndNotifiesMembers() throws Exception {
+        String studentToken = freshStudent("e");
+        User captain = userRepository.findById(1L).orElseThrow();
+        TeamRecruit team = createTeam(captain, 5);
+        var memberUser = userRepository.findByUsername("zhangsan").orElseThrow();
+        teamService.joinAndRegister(team.getId(), memberUser);
+
+        mockMvc.perform(delete("/api/admin/teams/{id}", team.getId())
+                        .header("Authorization", "Bearer " + studentToken))
+                .andExpect(status().isForbidden());
+
+        String adminBody = objectMapper.writeValueAsString(new LoginRequest("admin", "Test@1234"));
+        String adminResponse = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON).content(adminBody))
+                .andReturn().getResponse().getContentAsString();
+        String adminToken = objectMapper.readTree(adminResponse).path("data").path("token").asText();
+
+        mockMvc.perform(delete("/api/admin/teams/{id}", team.getId())
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0));
+
+        assertThat(teamRecruitRepository.findById(team.getId())).isEmpty();
+        assertThat(auditLogRepository.findByActionAndTargetIdOrderByCreatedAtDesc("HANDLE_DELETE_TEAM", team.getId()))
+                .isNotEmpty();
+        assertThat(privateMessageRepository.findAllForUser(memberUser.getId()))
+                .anyMatch(message -> message.getContent().contains("重新组队"));
+    }
+}

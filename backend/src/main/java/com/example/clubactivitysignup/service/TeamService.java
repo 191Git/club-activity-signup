@@ -1,9 +1,16 @@
 package com.example.clubactivitysignup.service;
 
+import com.example.clubactivitysignup.common.AnonymousNames;
+import com.example.clubactivitysignup.dto.team.TeamDetailDto;
+import com.example.clubactivitysignup.dto.team.TeamMemberDto;
+import com.example.clubactivitysignup.entity.Activity;
+import com.example.clubactivitysignup.entity.PrivateMessage;
 import com.example.clubactivitysignup.entity.TeamRecruit;
 import com.example.clubactivitysignup.entity.TeamStatus;
 import com.example.clubactivitysignup.entity.TeamMember;
 import com.example.clubactivitysignup.entity.User;
+import com.example.clubactivitysignup.repository.PrivateMessageRepository;
+import com.example.clubactivitysignup.repository.RegistrationRepository;
 import com.example.clubactivitysignup.repository.TeamMemberRepository;
 import com.example.clubactivitysignup.repository.TeamRecruitRepository;
 import org.springframework.data.domain.Page;
@@ -24,10 +31,20 @@ public class TeamService {
 
     private final TeamRecruitRepository recruitRepository;
     private final TeamMemberRepository memberRepository;
+    private final RegistrationRepository registrationRepository;
+    private final RegistrationService registrationService;
+    private final PrivateMessageRepository privateMessageRepository;
+    private final AuditLogService auditLogService;
 
-    public TeamService(TeamRecruitRepository recruitRepository, TeamMemberRepository memberRepository) {
+    public TeamService(TeamRecruitRepository recruitRepository, TeamMemberRepository memberRepository,
+                       RegistrationRepository registrationRepository, RegistrationService registrationService,
+                       PrivateMessageRepository privateMessageRepository, AuditLogService auditLogService) {
         this.recruitRepository = recruitRepository;
         this.memberRepository = memberRepository;
+        this.registrationRepository = registrationRepository;
+        this.registrationService = registrationService;
+        this.privateMessageRepository = privateMessageRepository;
+        this.auditLogService = auditLogService;
     }
 
     /** 招募列表（分页），自动补全已加入人数。 */
@@ -167,4 +184,89 @@ public class TeamService {
             recruitRepository.save(recruit);
         }
     }
+
+    // ---------------- REST 增强：详情 / 联动报名加入 / 管理员删队 ----------------
+
+    public TeamRecruit requireTeam(Long id) {
+        return recruitRepository.findById(id)
+                .orElseThrow(() -> new BusinessException("招募信息不存在，可能已被删除"));
+    }
+
+    /** 队伍详情（脱敏）。withMembers=false 时只返回队伍信息。 */
+    public TeamDetailDto detailOf(TeamRecruit recruit, Long currentUserId, boolean withMembers) {
+        fillMemberCount(recruit);
+        java.util.List<TeamMemberDto> members = java.util.Collections.emptyList();
+        if (withMembers) {
+            members = memberRepository.findByRecruitIdOrderByJoinedAtAsc(recruit.getId()).stream()
+                    .map(member -> new TeamMemberDto(
+                            member.getUser().getId(),
+                            AnonymousNames.of(member.getUser().getId()),
+                            recruit.getCaptain() != null && recruit.getCaptain().getId().equals(member.getUser().getId()),
+                            currentUserId != null && currentUserId.equals(member.getUser().getId())))
+                    .toList();
+        }
+        Activity activity = recruit.getActivity();
+        return new TeamDetailDto(
+                recruit.getId(),
+                activity == null ? null : activity.getId(),
+                activity == null ? null : activity.getTitle(),
+                recruit.getTitle(),
+                recruit.getDescription(),
+                recruit.getNeededCount(),
+                recruit.getMemberCount(),
+                recruit.getRemaining(),
+                recruit.getStatus().name(),
+                recruit.getStatus().getLabel(),
+                recruit.getCreatedAtText(),
+                members);
+    }
+
+    /**
+     * 加入队伍并联动报名：同一事务内先确保活动报名存在，再加入队伍；
+     * 队伍满员 / 重复加入 / 活动不可报名都会整体回滚。
+     */
+    @Transactional
+    public TeamRecruit joinAndRegister(Long recruitId, User user) {
+        TeamRecruit recruit = requireTeam(recruitId);
+        if (memberRepository.existsByRecruitIdAndUserId(recruitId, user.getId())) {
+            throw new BusinessException("你已经在这个队伍里了");
+        }
+        if (recruit.getStatus() != TeamStatus.OPEN) {
+            throw new BusinessException("该队伍当前不可加入（" + recruit.getStatus().getLabel() + "）");
+        }
+        fillMemberCount(recruit);
+        if (recruit.isFull()) {
+            throw new BusinessException("该队伍已招满");
+        }
+        Long activityId = recruit.getActivity().getId();
+        if (!registrationRepository.existsByActivityIdAndUserId(activityId, user.getId())) {
+            registrationService.signup(activityId, user.getId(), null);
+        }
+        memberRepository.save(new TeamMember(recruit, user));
+        fillMemberCount(recruit);
+        refreshStatus(recruit);
+        return recruit;
+    }
+
+    /** 管理员解散队伍：通知每位成员重新组队，并写审计日志。 */
+    @Transactional
+    public void adminDelete(Long recruitId, User actor) {
+        TeamRecruit recruit = requireTeam(recruitId);
+        java.util.List<TeamMember> members = memberRepository.findByRecruitIdOrderByJoinedAtAsc(recruitId);
+        for (TeamMember member : members) {
+            User target = member.getUser();
+            if (target == null) {
+                continue;
+            }
+            privateMessageRepository.save(new PrivateMessage(
+                    actor, target, recruit.getActivity(),
+                    "【系统通知】您所在的队伍「" + recruit.getTitle() + "」已被管理员移除，请重新组队。",
+                    null));
+        }
+        members.forEach(memberRepository::delete);
+        recruitRepository.delete(recruit);
+        auditLogService.record(actor.getId(), actor.getRealName(), "HANDLE_DELETE_TEAM", "TEAM", recruitId,
+                recruit.getTitle());
+    }
+
 }
