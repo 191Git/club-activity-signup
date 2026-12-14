@@ -7,6 +7,10 @@
   --club-brand: #123a5e;
   --club-brand-2: #1f5f8b;
   --club-accent: #e04a1f;
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-line: rgba(255, 255, 255, 0.6);
+  --radius-lg: 16px;
+  --shadow-soft: 0 6px 24px rgba(16, 36, 58, 0.08);
 
   /* Element Plus 主色与站点深蓝保持一致 */
   --el-color-primary: #123a5e;
@@ -26,7 +30,7 @@ body {
   margin: 0;
   background: var(--club-bg);
   color: var(--club-text);
-  font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
 }
 
 .page {
@@ -43,9 +47,15 @@ body {
 
 .card {
   background: var(--club-surface);
-  border: 1px solid var(--club-line);
-  border-radius: 12px;
+  border: 1px solid rgba(16, 36, 58, 0.08);
+  border-radius: var(--radius-lg);
   padding: 24px;
+  box-shadow: var(--shadow-soft);
+}
+
+.el-card {
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft);
 }
 
 .text-muted {

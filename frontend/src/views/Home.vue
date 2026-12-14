@@ -287,10 +287,11 @@ onMounted(() => {
   gap: 6px;
   text-align: left;
   background: #fff;
-  border: 1px solid #e6ebf2;
-  border-radius: 12px;
+  border: 1px solid rgba(16, 36, 58, 0.08);
+  border-radius: var(--radius-lg);
   padding: 20px;
   cursor: pointer;
+  box-shadow: var(--shadow-soft);
   transition: transform 0.16s ease, box-shadow 0.16s ease;
 }
 
@@ -337,16 +338,17 @@ onMounted(() => {
 
 .stat-card {
   background: #fff;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   padding: 22px 24px;
-  box-shadow: 0 12px 28px rgba(18, 58, 94, 0.12);
+  box-shadow: var(--shadow-soft);
+  border: 1px solid rgba(16, 36, 58, 0.08);
   cursor: pointer;
   transition: transform 0.16s ease, box-shadow 0.16s ease;
 }
 
 .stat-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 18px 34px rgba(18, 58, 94, 0.18);
+  box-shadow: 0 12px 32px rgba(16, 36, 58, 0.12);
 }
 
 .stat-value {
@@ -408,9 +410,10 @@ onMounted(() => {
 
 .step-card {
   background: #fff;
-  border: 1px solid #e6ebf2;
-  border-radius: 12px;
+  border: 1px solid rgba(16, 36, 58, 0.08);
+  border-radius: var(--radius-lg);
   padding: 22px 24px;
+  box-shadow: var(--shadow-soft);
 }
 
 .step-no {

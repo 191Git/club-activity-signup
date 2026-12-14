@@ -252,17 +252,17 @@ onMounted(loadAll)
 .activity-card {
   position: relative;
   cursor: pointer;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
   min-height: 310px;
   color: #fff;
-  box-shadow: 0 10px 24px rgba(18, 58, 94, 0.16);
+  box-shadow: var(--shadow-soft);
   transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
 .activity-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 16px 30px rgba(18, 58, 94, 0.24);
+  box-shadow: 0 12px 32px rgba(16, 36, 58, 0.14);
 }
 
 .activity-card::before {
@@ -270,7 +270,7 @@ onMounted(loadAll)
   position: absolute;
   inset: 0;
   background: url('../assets/landscape.jpg') center / cover no-repeat;
-  opacity: 0.5;
+  opacity: 0.45;
   transition: transform 0.5s ease;
 }
 
@@ -282,7 +282,7 @@ onMounted(loadAll)
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(8, 24, 40, 0.35) 0%, rgba(8, 24, 40, 0.78) 100%);
+  background: linear-gradient(180deg, rgba(8, 24, 40, 0.28) 0%, rgba(8, 24, 40, 0.68) 100%);
 }
 
 .card-body {

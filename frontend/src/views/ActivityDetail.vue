@@ -920,9 +920,9 @@ onUnmounted(() => {
 }
 
 .hero {
-  background: linear-gradient(120deg, #123a5e, #1f5f8b);
+  background: #1b4e73;
   color: #fff;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   padding: 26px 24px;
 }
 
