@@ -118,7 +118,7 @@
           <div v-if="teamsLoading" class="text-muted">加载中…</div>
           <div v-else-if="teams.length === 0" class="text-muted">暂无组队</div>
           <div v-else class="team-list">
-            <div v-for="team in teams" :key="team.id" class="team-item">
+            <div v-for="team in teams" :key="team.id" class="team-item clickable" @click="openTeamDetail(team.id)">
               <div class="team-top">
                 <span class="team-title">{{ team.title }}</span>
                 <el-tag size="small" effect="plain">{{ team.statusLabel }}</el-tag>
@@ -127,6 +127,7 @@
               <div class="team-meta">
                 <span>已加入 {{ team.memberCount }} / {{ team.neededCount }} 人</span>
                 <span>还差 {{ team.remaining }} 人</span>
+                <span class="team-hint">点击查看 / 加入 →</span>
               </div>
             </div>
           </div>
@@ -275,6 +276,50 @@
         </template>
       </div>
     </div>
+
+    <el-dialog v-model="teamDialogVisible" :title="teamDetail?.title || '队伍详情'" width="580px" destroy-on-close>
+      <div v-if="teamDetail" class="detail-body">
+        <p class="detail-activity">活动：{{ teamDetail.activityTitle }}</p>
+        <p class="detail-desc">{{ teamDetail.description || '队长暂未填写招募说明。' }}</p>
+        <div class="detail-progress">
+          <el-tag size="small" :type="teamDetail.status === 'OPEN' ? 'success' : 'info'">{{ teamDetail.statusLabel }}</el-tag>
+          <span>已加入 {{ teamDetail.memberCount }} / {{ teamDetail.neededCount }} 人，还差 {{ teamDetail.remaining }} 人</span>
+        </div>
+
+        <h4 class="member-title">队伍成员</h4>
+        <div v-if="teamDetail.members.length === 0" class="text-muted">暂无成员</div>
+        <div v-for="member in teamDetail.members" :key="member.peerRef" class="member-row">
+          <span class="member-name">
+            {{ member.nickname }}
+            <el-tag v-if="member.captain" size="small" type="warning">队长</el-tag>
+          </span>
+          <el-tooltip :content="member.self ? '不能给自己发私信' : '私信该用户'" placement="top">
+            <span>
+              <el-button size="small" :disabled="member.self" @click="dmMember(member)">私信</el-button>
+            </span>
+          </el-tooltip>
+        </div>
+
+        <div class="team-dialog-foot">
+          <el-tooltip v-if="canModerateTeam" content="解散该队伍并通知队员" placement="top">
+            <span><el-button type="danger" plain size="small" @click="removeTeam(teamDetail)">删除队伍</el-button></span>
+          </el-tooltip>
+          <span class="flex-spacer"></span>
+          <template v-if="teamDetail.status !== 'OPEN'">
+            <el-button disabled>该队伍已{{ teamDetail.statusLabel }}</el-button>
+          </template>
+          <template v-else-if="!userStore.isLoggedIn">
+            <el-button type="primary" @click="goLogin">登录后加入</el-button>
+          </template>
+          <template v-else-if="isSelfTeamMember">
+            <el-button disabled>你已在该队伍中</el-button>
+          </template>
+          <template v-else>
+            <el-button type="primary" :loading="teamJoining" @click="joinTeamAction">加入队伍（自动报名活动）</el-button>
+          </template>
+        </div>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -285,6 +330,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { fetchActivity, fetchActivityTeams, reportView } from '../api/activity'
 import { createEvaluation, fetchEvaluations } from '../api/evaluation'
 import { fetchAttachments, uploadAttachment } from '../api/upload'
+import { deleteTeam, fetchTeamDetail, joinTeam } from '../api/team'
 import {
   celebrate,
   createComment,
@@ -324,6 +370,12 @@ const evalRating = ref(5)
 const evalContent = ref('')
 const evalAnonymous = ref(false)
 const evalSubmitting = ref(false)
+const teamDialogVisible = ref(false)
+const teamDetail = ref(null)
+const teamJoining = ref(false)
+const canModerateTeam = computed(() => ['ADMIN', 'SCHOOL', 'SUPER_ADMIN'].includes(userStore.role))
+const isSelfTeamMember = computed(() => (teamDetail.value?.members || []).some((m) => m.self))
+
 const gallery = computed(() => {
   const uploaded = attachments.value.map((item) => item.url)
   if (uploaded.length === 0) return localGallery
@@ -636,6 +688,53 @@ function formatEvalTime(value) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
+async function openTeamDetail(teamId) {
+  try {
+    const res = await fetchTeamDetail(teamId)
+    teamDetail.value = res.data
+    teamDialogVisible.value = true
+  } catch (e) {
+    ElMessage.error(e.message)
+  }
+}
+
+async function joinTeamAction() {
+  if (!teamDetail.value) return
+  teamJoining.value = true
+  try {
+    const res = await joinTeam(teamDetail.value.id)
+    ElMessage.success(res.data.message + '（当前报名 ' + res.data.registrationCount + ' 人）')
+    teamDetail.value = res.data.team
+    await loadTeams()
+    await loadDetail()
+  } catch (e) {
+    ElMessage.error(e.message)
+  } finally {
+    teamJoining.value = false
+  }
+}
+
+async function removeTeam(team) {
+  try {
+    await ElMessageBox.confirm(
+      `确定解散「${team.title}」吗？队员会收到系统私信，请重新组队。`,
+      '解散队伍',
+      { type: 'warning', confirmButtonText: '解散', cancelButtonText: '取消' }
+    )
+    await deleteTeam(team.id)
+    ElMessage.success('已解散队伍并通知队员')
+    teamDialogVisible.value = false
+    await loadTeams()
+    await loadDetail()
+  } catch (e) {
+    if (e !== 'cancel' && e?.message) ElMessage.error(e.message)
+  }
+}
+
+function dmMember(member) {
+  router.push({ path: '/messages', query: { peer: member.peerRef, nickname: member.nickname } })
+}
+
 function goLogin() {
   router.push({ path: '/login', query: { redirect: route.fullPath } })
 }
@@ -881,6 +980,84 @@ onUnmounted(() => {
   gap: 16px;
   font-size: 12.5px;
   color: #2f5878;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.team-hint {
+  margin-left: auto;
+  color: #e04a1f;
+}
+
+.team-item.clickable {
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.team-item.clickable:hover {
+  background: #f7fafd;
+  border-color: #c9d8e8;
+}
+
+/* 组队详情弹窗 */
+.detail-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.detail-activity {
+  margin: 0;
+  color: #2f5878;
+  font-size: 13.5px;
+}
+
+.detail-desc {
+  margin: 0;
+  color: #55677c;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.detail-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: #44546a;
+}
+
+.member-title {
+  margin: 10px 0 2px;
+  font-size: 14px;
+  color: #10243a;
+}
+
+.member-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px dashed #e6ebf2;
+}
+
+.member-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #10243a;
+  font-size: 14px;
+}
+
+.team-dialog-foot {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.flex-spacer {
+  flex: 1;
 }
 
 .seats-big {
