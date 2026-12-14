@@ -156,6 +156,9 @@ onUnmounted(() => {
 
 /* 白底导航 + 浅灰底边框 */
 .header {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
   background: #ffffff;
   padding: 0;
   border-bottom: 1px solid #e6ebf2;
