@@ -73,6 +73,11 @@
         </dependency>
 
         <!-- Flyway：由 docker-compose 打开 SPRING_FLYWAY_ENABLED 时执行迁移 -->
+        <!-- Spring Boot 4 的自动配置拆分为独立模块，缺这个模块 Flyway 不会启动 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-flyway</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-core</artifactId>
