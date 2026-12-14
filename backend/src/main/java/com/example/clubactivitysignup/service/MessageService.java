@@ -94,12 +94,14 @@ public class MessageService {
             if (content.length() > 40) {
                 content = content.substring(0, 40) + "…";
             }
+            boolean system = com.example.clubactivitysignup.dto.social.MessageDto.isSystemContent(last.getContent());
             result.add(new ConversationDto(
                     peer,
-                    AnonymousNames.of(peer),
+                    system ? "系统通知" : AnonymousNames.of(peer),
                     content,
                     last.getCreatedAt() == null ? "" : last.getCreatedAt().format(TIME),
-                    unread));
+                    unread,
+                    system));
         }
         return result;
     }

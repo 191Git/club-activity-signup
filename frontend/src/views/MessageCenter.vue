@@ -17,7 +17,7 @@
           @click="openConversation(item.peerRef, item.nickname)"
         >
           <div class="conv-top">
-            <span class="conv-name">{{ item.nickname }}</span>
+            <span class="conv-name" :class="{ system: item.system }">{{ item.system ? '系统通知' : item.nickname }}</span>
             <span class="conv-time">{{ item.createdAtText }}</span>
           </div>
           <div class="conv-bottom">
@@ -35,8 +35,8 @@
         <div class="messages">
           <div v-if="messages.length === 0" class="text-muted empty">还没有消息</div>
           <div v-for="msg in messages" :key="msg.id" class="msg-row" :class="{ mine: msg.mine }">
-            <div class="bubble">
-              <div class="msg-nick">{{ msg.nickname }}</div>
+            <div class="bubble" :class="{ system: msg.system }">
+              <div class="msg-nick">{{ msg.system ? '系统通知' : msg.nickname }}</div>
               <div class="msg-content">{{ msg.content }}</div>
               <div class="msg-time">{{ msg.createdAtText }}</div>
             </div>
@@ -44,17 +44,23 @@
         </div>
 
         <div class="compose">
-          <el-input
-            v-model="text"
-            type="textarea"
-            :rows="2"
-            maxlength="500"
-            show-word-limit
-            placeholder="对方回复前只能发送一条私信"
-          />
-          <el-button type="primary" :loading="sending" :disabled="!peerId || !text.trim()" @click="send">
-            发送
-          </el-button>
+          <template v-if="systemNote">
+            <el-input disabled placeholder="系统通知不可回复" />
+            <div class="compose-tip">系统通知不可回复</div>
+          </template>
+          <template v-else>
+            <el-input
+              v-model="text"
+              type="textarea"
+              :rows="2"
+              maxlength="500"
+              show-word-limit
+              placeholder="对方回复前只能发送一条私信"
+            />
+            <el-button type="primary" :loading="sending" :disabled="!peerId || !text.trim()" @click="send">
+              发送
+            </el-button>
+          </template>
         </div>
       </section>
     </div>
@@ -72,6 +78,7 @@ const conversations = ref([])
 const messages = ref([])
 const peerId = ref(null)
 const peerNickname = ref('')
+const systemNote = ref(false)
 const text = ref('')
 const sending = ref(false)
 
@@ -90,6 +97,12 @@ async function openConversation(peer, nickname) {
   try {
     const res = await fetchMessages(peer)
     messages.value = res.data || []
+    const conv = conversations.value.find((item) => item.peerRef === peer)
+    const last = messages.value[messages.value.length - 1]
+    systemNote.value = Boolean((conv && conv.system) || (last && last.system))
+    if (systemNote.value) {
+      peerNickname.value = '系统通知'
+    }
   } catch (e) {
     ElMessage.error(e.message)
   }
@@ -188,6 +201,11 @@ onMounted(async () => {
   color: #10243a;
 }
 
+.conv-name.system {
+  color: #b45309;
+  font-weight: 600;
+}
+
 .conv-time {
   font-size: 11.5px;
   color: #8a97a8;
@@ -252,6 +270,17 @@ onMounted(async () => {
 .msg-row.mine .bubble {
   background: #123a5e;
   color: #fff;
+}
+
+.msg-row:not(.mine) .bubble.system {
+  background: #fff7e6;
+  border: 1px solid #f3d9a4;
+}
+
+.compose-tip {
+  font-size: 12.5px;
+  color: #8a97a8;
+  text-align: center;
 }
 
 .msg-nick {

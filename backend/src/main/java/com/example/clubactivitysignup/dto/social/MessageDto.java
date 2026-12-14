@@ -14,20 +14,29 @@ public record MessageDto(
         String nickname,
         String content,
         String createdAtText,
-        String activityTitle) {
+        String activityTitle,
+        boolean system) {
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("MM-dd HH:mm");
+
+    public static final String SYSTEM_PREFIX = "【系统通知】";
+
+    public static boolean isSystemContent(String content) {
+        return content != null && content.startsWith(SYSTEM_PREFIX);
+    }
 
     public static MessageDto from(PrivateMessage message, Long currentUserId) {
         Long fromId = message.getFromUser().getId();
         Long toId = message.getToUser().getId();
         Long peerId = currentUserId != null && currentUserId.equals(fromId) ? toId : fromId;
+        boolean system = isSystemContent(message.getContent());
         return new MessageDto(
                 message.getId(),
                 currentUserId != null && currentUserId.equals(fromId),
-                AnonymousNames.of(peerId),
+                system ? "系统通知" : AnonymousNames.of(peerId),
                 message.getContent(),
                 message.getCreatedAt() == null ? "" : message.getCreatedAt().format(TIME),
-                message.getActivity() == null ? null : message.getActivity().getTitle());
+                message.getActivity() == null ? null : message.getActivity().getTitle(),
+                system);
     }
 }

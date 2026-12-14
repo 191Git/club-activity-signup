@@ -8,5 +8,6 @@ public record ConversationDto(
         String nickname,
         String lastContent,
         String createdAtText,
-        long unreadCount) {
+        long unreadCount,
+        boolean system) {
 }

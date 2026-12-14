@@ -170,4 +170,62 @@ class P12UiTeamApiTest {
         assertThat(privateMessageRepository.findAllForUser(memberUser.getId()))
                 .anyMatch(message -> message.getContent().contains("重新组队"));
     }
+
+    @Test
+    void systemNotificationNicknameIsNotAnonymous() throws Exception {
+        User captain = userRepository.findById(1L).orElseThrow();
+        TeamRecruit team = createTeam(captain, 5);
+        User zhang = userRepository.findByUsername("zhangsan").orElseThrow();
+        teamService.joinAndRegister(team.getId(), zhang);
+
+        String zhangToken = loginToken("zhangsan");
+        String adminToken = loginToken("admin");
+
+        mockMvc.perform(delete("/api/admin/teams/{id}", team.getId())
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk());
+
+        String conversations = mockMvc.perform(get("/api/messages/conversations")
+                        .header("Authorization", "Bearer " + zhangToken))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        tools.jackson.databind.JsonNode convArray = objectMapper.readTree(conversations).path("data");
+        boolean systemFound = false;
+        for (tools.jackson.databind.JsonNode item : convArray) {
+            if (item.path("system").asBoolean(false)) {
+                systemFound = true;
+                assertThat(item.path("nickname").asText()).isEqualTo("系统通知");
+            }
+        }
+        assertThat(systemFound).isTrue();
+
+        String messages = mockMvc.perform(get("/api/messages/1")
+                        .header("Authorization", "Bearer " + zhangToken))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        tools.jackson.databind.JsonNode msgArray = objectMapper.readTree(messages).path("data");
+        tools.jackson.databind.JsonNode last = msgArray.get(msgArray.size() - 1);
+        assertThat(last.path("system").asBoolean(false)).isTrue();
+        assertThat(last.path("nickname").asText()).isEqualTo("系统通知");
+        assertThat(last.path("content").asText()).contains("重新组队");
+        assertThat(last.path("nickname").asText()).doesNotContain("匿名同学#");
+
+        String send = mockMvc.perform(post("/api/messages")
+                        .header("Authorization", "Bearer " + zhangToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"toUserId\":1,\"content\":\"P14 普通私信\"}"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(objectMapper.readTree(send).path("data").path("nickname").asText()).startsWith("匿名同学#");
+        assertThat(objectMapper.readTree(send).path("data").path("system").asBoolean(false)).isFalse();
+    }
+
+    private String loginToken(String username) throws Exception {
+        String body = objectMapper.writeValueAsString(new LoginRequest(username, "Test@1234"));
+        String response = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return objectMapper.readTree(response).path("data").path("token").asText();
+    }
+
 }
