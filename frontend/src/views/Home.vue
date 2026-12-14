@@ -11,7 +11,13 @@
     <!-- 真实统计卡（数据来自 /api/stats/public） -->
     <div class="page-inner stats-wrap">
       <div class="stats">
-        <div v-for="item in statCards" :key="item.label" class="stat-card">
+        <div
+          v-for="item in statCards"
+          :key="item.label"
+          class="stat-card"
+          title="点击查看列表"
+          @click="router.push(item.to)"
+        >
           <div class="stat-value">{{ item.value }}</div>
           <div class="stat-label">{{ item.label }}</div>
         </div>
@@ -139,10 +145,10 @@ const canApprove = computed(() => ['SCHOOL', 'SUPER_ADMIN'].includes(userStore.r
 const canViewStats = computed(() => ['ADMIN', 'SCHOOL', 'SUPER_ADMIN'].includes(userStore.role))
 
 const statCards = computed(() => [
-  { label: '已发布活动（场）', value: formatCount(stats.value.activityCount) },
-  { label: '正在接受报名的活动（场）', value: formatCount(stats.value.openActivityCount) },
-  { label: '累计报名（人次）', value: formatCount(stats.value.registrationCount) },
-  { label: '招募中的队伍（支）', value: formatCount(stats.value.teamCount) }
+  { label: '已发布活动（场）', value: formatCount(stats.value.activityCount), to: '/activities' },
+  { label: '正在接受报名的活动（场）', value: formatCount(stats.value.openActivityCount), to: '/activities?status=ONGOING' },
+  { label: '累计报名（人次）', value: formatCount(stats.value.registrationCount), to: '/activities' },
+  { label: '招募中的队伍（支）', value: formatCount(stats.value.teamCount), to: '/teams' }
 ])
 
 function formatCount(value) {
@@ -332,6 +338,13 @@ onMounted(() => {
   border-radius: 12px;
   padding: 22px 24px;
   box-shadow: 0 12px 28px rgba(18, 58, 94, 0.12);
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 34px rgba(18, 58, 94, 0.18);
 }
 
 .stat-value {

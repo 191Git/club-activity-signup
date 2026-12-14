@@ -13,7 +13,7 @@
       </div>
     </div>
 
-    <section v-for="group in groups" :key="group.key" class="group">
+    <section v-for="group in visibleGroups" :key="group.key" class="group">
       <div class="group-head">
         <h3>{{ group.title }}</h3>
         <span class="group-count">{{ group.items.length }} 场</span>
@@ -66,7 +66,7 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { fetchActivities } from '../api/activity'
 
@@ -94,6 +94,12 @@ const groups = reactive([
 const keyword = ref(routeKeyword())
 const category = ref('')
 const loading = ref(false)
+
+// 支持首页统计卡跳转 /activities?status=ONGOING，只显示对应分区
+const visibleGroups = computed(() => {
+  const status = typeof route.query.status === 'string' ? route.query.status : ''
+  return status ? groups.filter((g) => g.key === status) : groups
+})
 
 async function loadGroup(group) {
   group.loading = true
