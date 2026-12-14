@@ -92,6 +92,12 @@
         <el-form-item label="主办社团" prop="organizer">
           <el-input v-model="form.organizer" maxlength="60" />
         </el-form-item>
+        <el-form-item label="主办学院" prop="college">
+          <el-input v-model="form.college" maxlength="100" placeholder="选填，如：计算机学院" />
+        </el-form-item>
+        <el-form-item label="活动负责人" prop="leaders">
+          <el-input v-model="form.leaders" maxlength="255" placeholder="多人用英文逗号分隔，如：李慧敏,张老师" />
+        </el-form-item>
         <el-form-item label="活动地点" prop="location">
           <el-input v-model="form.location" maxlength="100" />
         </el-form-item>
@@ -179,6 +185,8 @@ const form = reactive({
   capacity: 20,
   status: 'NOT_STARTED',
   description: '',
+  college: '',
+  leaders: '',
   allowTeam: true
 })
 
@@ -258,6 +266,8 @@ function openCreate() {
   form.capacity = 20
   form.status = 'NOT_STARTED'
   form.description = ''
+  form.college = ''
+  form.leaders = ''
   form.allowTeam = true
   dialogVisible.value = true
 }
@@ -272,6 +282,8 @@ function openEdit(row) {
   form.capacity = row.capacity
   form.status = row.status
   form.description = row.description || ''
+  form.college = row.college || ''
+  form.leaders = row.leaders || ''
   form.allowTeam = row.allowTeam
   dialogVisible.value = true
 }
@@ -288,6 +300,8 @@ async function onSave() {
     endTime: form.timeRange[1],
     capacity: form.capacity,
     description: form.description,
+    college: form.college.trim() || null,
+    leaders: form.leaders.trim() || null,
     allowTeam: form.allowTeam
   }
   if (form.id) {

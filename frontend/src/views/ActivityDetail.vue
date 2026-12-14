@@ -31,7 +31,8 @@
               <div><span class="label">结束时间</span><span>{{ formatTime(detail.endTime) }}</span></div>
               <div><span class="label">主办社团</span><span>{{ detail.organizer }}</span></div>
               <div><span class="label">报名名额</span><span>{{ detail.registeredCount }} / {{ detail.capacity }} 人</span></div>
-              <div><span class="label">提交人</span><span>{{ detail.applicantName || '-' }}</span></div>
+              <div><span class="label">主办学院</span><span>{{ detail.college || '—' }}</span></div>
+              <div><span class="label">活动负责人</span><span>{{ detail.leaders || '—' }}</span></div>
               <div v-if="!canSignup"><span class="label">审批状态</span><span>{{ detail.approvalStatusLabel }}</span></div>
             </div>
           </el-card>
