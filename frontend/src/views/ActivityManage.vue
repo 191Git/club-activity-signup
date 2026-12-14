@@ -25,7 +25,7 @@
       </el-tooltip>
     </div>
 
-    <el-table v-loading="loading" :data="rows" border stripe style="width: 100%">
+    <el-table v-loading="loading" :data="rows" class="round-table" stripe style="width: 100%">
       <el-table-column prop="title" label="活动名称" min-width="200">
         <template #default="{ row }">
           <router-link v-if="row.approvalStatus === 'PUBLISHED'" :to="`/activities/${row.id}`" class="link">
@@ -404,6 +404,31 @@ onMounted(load)
 .link {
   color: #1f5c8b;
   text-decoration: none;
+}
+
+.round-table {
+  border: 1px solid var(--club-line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.round-table :deep(.el-table__inner-wrapper) {
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.round-table :deep(.el-table__body-wrapper) {
+  border-radius: 0 0 14px 14px;
+  overflow: hidden;
+}
+
+.round-table :deep(.el-table__header-wrapper th.el-table__cell) {
+  background: #f5f7fa;
+}
+
+.round-table :deep(.el-table__body tr:hover > td.el-table__cell) {
+  background: #f7fafd;
 }
 
 .pager {
