@@ -122,7 +122,7 @@ class P11EvaluationUploadApiTest {
     @Test
     void studentCanPostEvaluation() throws Exception {
         String token = freshStudent();
-        String body = mockMvc.perform(post("/api/activities/1/evaluations")
+        String body = mockMvc.perform(post("/api/activities/6/evaluations")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(evalBody(5, "P11 测试评价：活动组织得很好")))
@@ -139,13 +139,13 @@ class P11EvaluationUploadApiTest {
     @Test
     void duplicateEvaluationIsRejected() throws Exception {
         String token = freshStudent();
-        mockMvc.perform(post("/api/activities/1/evaluations")
+        mockMvc.perform(post("/api/activities/6/evaluations")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(evalBody(4, "P11 第一次评价")))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(post("/api/activities/1/evaluations")
+        mockMvc.perform(post("/api/activities/6/evaluations")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(evalBody(3, "P11 第二次评价")))
@@ -156,7 +156,7 @@ class P11EvaluationUploadApiTest {
     @Test
     void bannedWordEvaluationIsRejected() throws Exception {
         String token = freshStudent();
-        mockMvc.perform(post("/api/activities/1/evaluations")
+        mockMvc.perform(post("/api/activities/6/evaluations")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(evalBody(1, "你这个傻逼")))
@@ -172,6 +172,19 @@ class P11EvaluationUploadApiTest {
                 .andExpect(jsonPath("$.data.size").value(5))
                 .andExpect(jsonPath("$.data.content").isArray())
                 .andExpect(jsonPath("$.data.totalElements").isNumber());
+    }
+
+
+    @Test
+    void unfinishedActivityCannotBeEvaluated() throws Exception {
+        String token = freshStudent();
+        mockMvc.perform(post("/api/activities/1/evaluations")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(evalBody(5, "未结束活动评价")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(400))
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("活动未结束")));
     }
 
     // ---------------- 上传 ----------------

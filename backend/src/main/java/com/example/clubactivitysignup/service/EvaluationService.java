@@ -6,7 +6,9 @@ import com.example.clubactivitysignup.config.SensitiveWordFilter;
 import com.example.clubactivitysignup.dto.activity.PageDto;
 import com.example.clubactivitysignup.dto.evaluation.EvaluationResponse;
 import com.example.clubactivitysignup.dto.evaluation.EvaluationUpsertRequest;
+import com.example.clubactivitysignup.entity.Activity;
 import com.example.clubactivitysignup.entity.ActivityEvaluation;
+import com.example.clubactivitysignup.entity.ActivityStatus;
 import com.example.clubactivitysignup.repository.ActivityEvaluationRepository;
 import com.example.clubactivitysignup.repository.ActivityRepository;
 import org.springframework.data.domain.Page;
@@ -42,8 +44,11 @@ public class EvaluationService {
 
     @Transactional
     public EvaluationResponse create(Long activityId, Long userId, String actorName, EvaluationUpsertRequest request) {
-        activityRepository.findById(activityId)
+        Activity activity = activityRepository.findById(activityId)
                 .orElseThrow(() -> new BizException(404, "活动不存在或已被删除"));
+        if (activity.getStatus() != ActivityStatus.FINISHED) {
+            throw new BizException(400, "活动未结束，暂不能评价");
+        }
         sensitiveWordFilter.assertClean(request.content());
         if (evaluationRepository.existsByActivityIdAndUserId(activityId, userId)) {
             throw new BizException(400, "您已评价过该活动");
