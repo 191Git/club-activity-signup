@@ -94,16 +94,19 @@
         </div>
 
         <div class="detail-foot">
+          <template v-if="detail.mine">
+            <el-button type="danger" plain :loading="removing" @click="onDeleteMine">删除队伍</el-button>
+          </template>
+          <template v-else-if="isSelfMember">
+            <el-button type="warning" plain :loading="leaving" @click="onLeave">退出队伍</el-button>
+          </template>
           <template v-if="detail.status !== 'OPEN'">
-            <el-button disabled>该队伍已{{ detail.statusLabel }}</el-button>
+            <el-button disabled>该队伍{{ detail.statusLabel }}</el-button>
           </template>
           <template v-else-if="!userStore.isLoggedIn">
             <el-button type="primary" @click="goLogin">登录后加入</el-button>
           </template>
-          <template v-else-if="isSelfMember">
-            <el-button disabled>你已在该队伍中</el-button>
-          </template>
-          <template v-else>
+          <template v-else-if="!isSelfMember">
             <el-button type="primary" :loading="joining" @click="doJoin">加入队伍（自动报名活动）</el-button>
           </template>
         </div>
@@ -116,7 +119,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { createTeam, deleteTeam, fetchTeamDetail, fetchTeams, joinTeam } from '../api/team'
+import { createTeam, deleteMyTeam, deleteTeam, fetchTeamDetail, fetchTeams, joinTeam, leaveTeam } from '../api/team'
 import { fetchActivities } from '../api/activity'
 import { useUserStore } from '../stores/user'
 
@@ -128,6 +131,8 @@ const loading = ref(false)
 const detailVisible = ref(false)
 const detail = ref(null)
 const joining = ref(false)
+const leaving = ref(false)
+const removing = ref(false)
 const createVisible = ref(false)
 const creating = ref(false)
 const activitiesLoading = ref(false)
@@ -261,6 +266,54 @@ async function submitCreate() {
     ElMessage.error(e.message)
   } finally {
     creating.value = false
+  }
+}
+
+async function onLeave() {
+  if (!detail.value) return
+  try {
+    await ElMessageBox.confirm(`确定退出「${detail.value.title}」吗？退出后可重新加入。`, '退出确认', {
+      type: 'warning',
+      confirmButtonText: '退出队伍',
+      cancelButtonText: '取消'
+    })
+  } catch (e) {
+    return
+  }
+  leaving.value = true
+  try {
+    await leaveTeam(detail.value.id)
+    ElMessage.success('已退出队伍')
+    detailVisible.value = false
+    await load()
+  } catch (e) {
+    ElMessage.error(e.message)
+  } finally {
+    leaving.value = false
+  }
+}
+
+async function onDeleteMine() {
+  if (!detail.value) return
+  try {
+    await ElMessageBox.confirm(`确定删除「${detail.value.title}」吗？删除后队伍与成员记录不可恢复。`, '删除确认', {
+      type: 'warning',
+      confirmButtonText: '删除队伍',
+      cancelButtonText: '取消'
+    })
+  } catch (e) {
+    return
+  }
+  removing.value = true
+  try {
+    await deleteMyTeam(detail.value.id)
+    ElMessage.success('已删除队伍')
+    detailVisible.value = false
+    await load()
+  } catch (e) {
+    ElMessage.error(e.message)
+  } finally {
+    removing.value = false
   }
 }
 

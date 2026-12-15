@@ -15,6 +15,16 @@ export function createTeam(payload) {
   return request.post('/teams', payload)
 }
 
+/** 队员退出队伍 */
+export function leaveTeam(id) {
+  return request.post(`/teams/${id}/leave`)
+}
+
+/** 队长删除自己的队伍 */
+export function deleteMyTeam(id) {
+  return request.delete(`/teams/${id}/mine`)
+}
+
 /** 登录：加入队伍（同一事务内联动报名活动） */
 export function joinTeam(id) {
   return request.post(`/teams/${id}/join`)
