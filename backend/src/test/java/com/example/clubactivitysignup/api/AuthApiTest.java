@@ -91,4 +91,30 @@ class AuthApiTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value(401));
     }
+
+    @Test
+    void registerUsesStudentNoAsUsername() throws Exception {
+        String studentNo = "2024" + (System.nanoTime() % 10000000L);
+        RegisterRequest register = new RegisterRequest(studentNo, "Test@1234", "学号注册", studentNo, null);
+
+        String body = mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(register)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.user.username").value(studentNo))
+                .andExpect(jsonPath("$.data.user.realName").value("学号注册"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(body).doesNotContain("studentNo");
+
+        assertThat(userRepository.findByUsername(studentNo)).isPresent();
+        assertThat(userRepository.findByUsername(studentNo).orElseThrow().getStudentNo()).isEqualTo(studentNo);
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LoginRequest(studentNo, "Test@1234"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.user.username").value(studentNo));
+    }
+
 }

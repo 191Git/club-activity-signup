@@ -85,6 +85,8 @@ class P12UiTeamApiTest {
                 .andReturn().getResponse().getContentAsString();
         assertThat(body.toLowerCase()).doesNotContain("phone");
         assertThat(body.toLowerCase()).doesNotContain("studentid");
+        assertThat(body).doesNotContain("realName");
+        assertThat(body).doesNotContain("studentNo");
         assertThat(body.toLowerCase()).doesNotContain("password");
 
         String detail = mockMvc.perform(get("/api/teams/{id}", 1))
@@ -93,6 +95,8 @@ class P12UiTeamApiTest {
                 .andReturn().getResponse().getContentAsString();
         assertThat(detail).contains("匿名同学#");
         assertThat(detail.toLowerCase()).doesNotContain("phone");
+        assertThat(detail).doesNotContain("realName");
+        assertThat(detail).doesNotContain("studentNo");
     }
 
     @Test
