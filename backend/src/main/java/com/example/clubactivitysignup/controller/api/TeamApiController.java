@@ -98,6 +98,22 @@ public class TeamApiController {
         return ApiResponse.ok("招募已发布", teamService.detailOf(saved, user.getId(), true));
     }
 
+    @PostMapping("/api/teams/{id}/leave")
+    @PreAuthorize("hasAnyRole('STUDENT', 'ADMIN', 'SCHOOL', 'SUPER_ADMIN')")
+    public ApiResponse<Void> leave(@PathVariable Long id, @AuthenticationPrincipal UserPrincipal principal) {
+        User user = requireUser(principal);
+        teamService.leave(id, user);
+        return ApiResponse.ok("已退出队伍", null);
+    }
+
+    @DeleteMapping("/api/teams/{id}/mine")
+    @PreAuthorize("hasAnyRole('STUDENT', 'ADMIN', 'SCHOOL', 'SUPER_ADMIN')")
+    public ApiResponse<Void> deleteMine(@PathVariable Long id, @AuthenticationPrincipal UserPrincipal principal) {
+        User user = requireUser(principal);
+        teamService.delete(id, user, false);
+        return ApiResponse.ok("已删除队伍", null);
+    }
+
     @PostMapping("/api/teams/{id}/join")
     public ApiResponse<TeamJoinResponse> join(@PathVariable Long id,
                                               @AuthenticationPrincipal UserPrincipal principal) {
@@ -116,6 +132,14 @@ public class TeamApiController {
                 teamService.detailOf(team, user.getId(), true),
                 !wasRegistered,
                 count));
+    }
+
+    private User requireUser(UserPrincipal principal) {
+        if (principal == null) {
+            throw new BizException(1002, "未登录或登录已过期，请重新登录");
+        }
+        return userRepository.findById(principal.id())
+                .orElseThrow(() -> new BizException(1002, "当前用户不存在，请重新登录"));
     }
 
     @DeleteMapping("/api/admin/teams/{id}")
