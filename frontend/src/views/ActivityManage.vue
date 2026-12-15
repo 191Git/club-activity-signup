@@ -105,15 +105,24 @@
         <el-form-item label="活动地点" prop="location">
           <el-input v-model="form.location" maxlength="100" />
         </el-form-item>
-        <el-form-item label="起止时间" prop="timeRange">
-          <el-date-picker
-            v-model="form.timeRange"
-            type="datetimerange"
-            start-placeholder="开始时间"
-            end-placeholder="结束时间"
-            value-format="YYYY-MM-DDTHH:mm:ss"
-            style="width: 100%"
-          />
+        <el-form-item label="起止时间" required>
+          <div class="time-pair">
+            <el-date-picker
+              v-model="form.startTime"
+              type="datetime"
+              placeholder="开始时间"
+              value-format="YYYY-MM-DDTHH:mm:ss"
+              class="time-picker"
+            />
+            <span class="time-sep">-</span>
+            <el-date-picker
+              v-model="form.endTime"
+              type="datetime"
+              placeholder="结束时间"
+              value-format="YYYY-MM-DDTHH:mm:ss"
+              class="time-picker"
+            />
+          </div>
         </el-form-item>
         <el-form-item label="人数上限" prop="capacity">
           <el-input-number v-model="form.capacity" :min="1" :max="10000" />
@@ -185,7 +194,8 @@ const form = reactive({
   category: 'LECTURE',
   organizer: '',
   location: '',
-  timeRange: [],
+  startTime: '',
+  endTime: '',
   capacity: 20,
   status: 'NOT_STARTED',
   description: '',
@@ -199,7 +209,6 @@ const rules = {
   category: [{ required: true, message: '请选择活动分类', trigger: 'change' }],
   organizer: [{ required: true, message: '请输入主办社团', trigger: 'blur' }],
   location: [{ required: true, message: '请输入活动地点', trigger: 'blur' }],
-  timeRange: [{ required: true, type: 'array', len: 2, message: '请选择起止时间', trigger: 'change' }],
   capacity: [{ required: true, message: '请输入人数上限', trigger: 'blur' }],
   description: [{ required: true, message: '请填写活动简介', trigger: 'blur' }]
 }
@@ -266,7 +275,8 @@ function openCreate() {
   form.category = 'LECTURE'
   form.organizer = ''
   form.location = ''
-  form.timeRange = []
+  form.startTime = ''
+  form.endTime = ''
   form.capacity = 20
   form.status = 'NOT_STARTED'
   form.description = ''
@@ -282,7 +292,8 @@ function openEdit(row) {
   form.category = row.category
   form.organizer = row.organizer
   form.location = row.location
-  form.timeRange = [row.startTime, row.endTime]
+  form.startTime = row.startTime
+  form.endTime = row.endTime
   form.capacity = row.capacity
   form.status = row.status
   form.description = row.description || ''
@@ -295,13 +306,21 @@ function openEdit(row) {
 async function onSave() {
   const valid = await formRef.value.validate().catch(() => false)
   if (!valid) return
+  if (!form.startTime || !form.endTime) {
+    ElMessage.warning('请选择开始和结束时间')
+    return
+  }
+  if (new Date(form.endTime).getTime() <= new Date(form.startTime).getTime()) {
+    ElMessage.warning('结束时间必须晚于开始时间')
+    return
+  }
   const payload = {
     title: form.title,
     category: form.category,
     organizer: form.organizer,
     location: form.location,
-    startTime: form.timeRange[0],
-    endTime: form.timeRange[1],
+    startTime: form.startTime,
+    endTime: form.endTime,
     capacity: form.capacity,
     description: form.description,
     college: form.college.trim() || null,
@@ -408,6 +427,21 @@ onMounted(load)
 .link {
   color: #1f5c8b;
   text-decoration: none;
+}
+
+.time-pair {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.time-picker {
+  flex: 1;
+}
+
+.time-sep {
+  color: #8a97a8;
 }
 
 .pager {
