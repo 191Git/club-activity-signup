@@ -203,7 +203,7 @@
             />
           </div>
 
-          <div v-if="userStore.isLoggedIn" class="eval-form">
+          <div v-if="userStore.isLoggedIn && detail.status === 'FINISHED'" class="eval-form">
             <div class="eval-rate-row">
               <span class="eval-label">评分</span>
               <el-rate v-model="evalRating" />
@@ -221,6 +221,7 @@
               <el-button type="primary" :loading="evalSubmitting" @click="submitEvaluation">提交评价</el-button>
             </div>
           </div>
+          <p v-else-if="userStore.isLoggedIn" class="text-muted login-tip">活动结束后可评价</p>
           <p v-else class="text-muted login-tip">登录后评价</p>
         </el-card>
 
@@ -745,6 +746,10 @@ function onEvalPage(next) {
 }
 
 async function submitEvaluation() {
+  if (detail.value?.status !== 'FINISHED') {
+    ElMessage.warning('活动结束后可评价')
+    return
+  }
   if (!evalRating.value || evalRating.value < 1) {
     ElMessage.warning('请选择评分')
     return
