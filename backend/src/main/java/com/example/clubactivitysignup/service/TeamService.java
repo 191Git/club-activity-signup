@@ -194,6 +194,13 @@ public class TeamService {
 
     /** 队伍详情（脱敏）。withMembers=false 时只返回队伍信息。 */
     public TeamDetailDto detailOf(TeamRecruit recruit, Long currentUserId, boolean withMembers) {
+        return detailOf(recruit, currentUserId, withMembers, false);
+    }
+
+    /**
+     * 队伍详情：viewerIsStaff=true 时成员带真实姓名、学号、手机号；否则保持脱敏（null）。
+     */
+    public TeamDetailDto detailOf(TeamRecruit recruit, Long currentUserId, boolean withMembers, boolean viewerIsStaff) {
         fillMemberCount(recruit);
         java.util.List<TeamMemberDto> members = java.util.Collections.emptyList();
         if (withMembers) {
@@ -202,7 +209,10 @@ public class TeamService {
                             member.getUser().getId(),
                             AnonymousNames.of(member.getUser().getId()),
                             recruit.getCaptain() != null && recruit.getCaptain().getId().equals(member.getUser().getId()),
-                            currentUserId != null && currentUserId.equals(member.getUser().getId())))
+                            currentUserId != null && currentUserId.equals(member.getUser().getId()),
+                            viewerIsStaff ? member.getUser().getRealName() : null,
+                            viewerIsStaff ? member.getUser().getStudentNo() : null,
+                            viewerIsStaff ? member.getUser().getPhone() : null))
                     .toList();
         }
         Activity activity = recruit.getActivity();

@@ -274,6 +274,52 @@ class P12UiTeamApiTest {
         return userRepository.save(user);
     }
 
+
+    @Test
+    void staffSeesRealMemberInfoWhileStudentsStayAnonymous() throws Exception {
+        User captain = freshUserForPick("scap");
+        TeamRecruit team = createTeam(captain, 3);
+        User member = freshUserForPick("smem");
+        member.setStudentNo("S" + (System.nanoTime() % 1000000));
+        member.setPhone("13800001234");
+        member = userRepository.save(member);
+        teamService.joinAndRegister(team.getId(), member);
+
+        String adminToken = loginToken("admin");
+        String adminView = mockMvc.perform(get("/api/teams/{id}", team.getId())
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        tools.jackson.databind.JsonNode adminMembers = objectMapper.readTree(adminView).path("data").path("members");
+        boolean found = false;
+        for (tools.jackson.databind.JsonNode item : adminMembers) {
+            if (item.path("peerRef").asLong() == member.getId()) {
+                found = true;
+                assertThat(item.path("realName").asText()).isEqualTo("P12 归属测试");
+                assertThat(item.path("studentNo").asText()).isEqualTo(member.getStudentNo());
+                assertThat(item.path("phone").asText()).isEqualTo("13800001234");
+            }
+        }
+        assertThat(found).isTrue();
+
+        String studentToken = freshStudent("viewer");
+        String studentView = mockMvc.perform(get("/api/teams/{id}", team.getId())
+                        .header("Authorization", "Bearer " + studentToken))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(studentView).doesNotContain("realName");
+        assertThat(studentView).doesNotContain("studentNo");
+        assertThat(studentView).doesNotContain("phone");
+        assertThat(studentView).doesNotContain("13800001234");
+        assertThat(studentView).doesNotContain(member.getStudentNo());
+
+        mockMvc.perform(get("/api/teams/{id}", team.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.members[0].realName").doesNotExist())
+                .andExpect(jsonPath("$.data.members[0].studentNo").doesNotExist())
+                .andExpect(jsonPath("$.data.members[0].phone").doesNotExist());
+    }
+
     private String loginToken(String username) throws Exception {
         String body = objectMapper.writeValueAsString(new LoginRequest(username, "Test@1234"));
         String response = mockMvc.perform(post("/api/auth/login")

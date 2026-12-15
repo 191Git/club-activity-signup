@@ -85,6 +85,11 @@
           <span class="member-name">
             {{ member.nickname }}
             <el-tag v-if="member.captain" size="small" type="warning">队长</el-tag>
+            <span v-if="isStaff" class="member-real">
+              <span v-if="member.realName">{{ member.realName }}</span>
+              <span v-if="member.studentNo">学号 {{ member.studentNo }}</span>
+              <span v-if="member.phone">手机 {{ member.phone }}</span>
+            </span>
           </span>
           <el-tooltip :disabled="!member.self" content="不能给自己发私信" placement="top">
             <span>
@@ -146,6 +151,7 @@ const createRules = {
 }
 
 const canModerate = computed(() => ['ADMIN', 'SCHOOL', 'SUPER_ADMIN'].includes(userStore.role))
+const isStaff = computed(() => ['ADMIN', 'SCHOOL', 'SUPER_ADMIN'].includes(userStore.role))
 
 // 登录后按归属分三组；游客只显示一组「全部招募」
 const teamGroups = computed(() => {
@@ -528,6 +534,15 @@ onMounted(async () => {
   align-items: center;
   padding: 8px 0;
   border-bottom: 1px dashed #e6ebf2;
+}
+
+.member-real {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: 6px;
+  font-size: 12px;
+  color: #8a97a8;
 }
 
 .member-name {

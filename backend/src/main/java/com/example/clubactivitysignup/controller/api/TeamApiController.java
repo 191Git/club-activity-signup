@@ -10,6 +10,7 @@ import com.example.clubactivitysignup.entity.ActivityStatus;
 import com.example.clubactivitysignup.entity.ApprovalStatus;
 import com.example.clubactivitysignup.entity.TeamRecruit;
 import com.example.clubactivitysignup.entity.User;
+import com.example.clubactivitysignup.entity.UserRole;
 import com.example.clubactivitysignup.repository.ActivityRepository;
 import com.example.clubactivitysignup.repository.RegistrationRepository;
 import com.example.clubactivitysignup.repository.UserRepository;
@@ -53,10 +54,11 @@ public class TeamApiController {
                                                  @RequestParam(defaultValue = "50") int size,
                                                  @AuthenticationPrincipal UserPrincipal principal) {
         Long currentUserId = principal == null ? null : principal.id();
+        boolean staff = isStaff(principal);
         return ApiResponse.ok(teamService.list(Math.max(page, 0), Math.min(Math.max(size, 1), 100))
                 .getContent().stream()
                 .filter(team -> team.getActivity() != null && team.getActivity().isPublished())
-                .map(team -> teamService.detailOf(team, currentUserId, false))
+                .map(team -> teamService.detailOf(team, currentUserId, false, staff))
                 .toList());
     }
 
@@ -64,7 +66,7 @@ public class TeamApiController {
     public ApiResponse<TeamDetailDto> detail(@PathVariable Long id,
                                              @AuthenticationPrincipal UserPrincipal principal) {
         Long currentUserId = principal == null ? null : principal.id();
-        return ApiResponse.ok(teamService.detailOf(teamService.requireTeam(id), currentUserId, true));
+        return ApiResponse.ok(teamService.detailOf(teamService.requireTeam(id), currentUserId, true, isStaff(principal)));
     }
 
     @PostMapping("/api/teams")
@@ -95,7 +97,7 @@ public class TeamApiController {
         form.setNeededCount(request.neededCount());
         form.setContact(request.contact() == null ? null : request.contact().trim());
         TeamRecruit saved = teamService.create(form, user);
-        return ApiResponse.ok("招募已发布", teamService.detailOf(saved, user.getId(), true));
+        return ApiResponse.ok("招募已发布", teamService.detailOf(saved, user.getId(), true, isStaff(principal)));
     }
 
     @PostMapping("/api/teams/{id}/leave")
@@ -129,9 +131,18 @@ public class TeamApiController {
         long count = registrationRepository.countByActivityId(activityId);
         return ApiResponse.ok("加入成功", new TeamJoinResponse(
                 wasRegistered ? "已加入队伍（你此前已报名该活动）" : "已加入队伍，并自动完成活动报名",
-                teamService.detailOf(team, user.getId(), true),
+                teamService.detailOf(team, user.getId(), true, isStaff(principal)),
                 !wasRegistered,
                 count));
+    }
+
+    private boolean isStaff(UserPrincipal principal) {
+        if (principal == null || principal.role() == null) {
+            return false;
+        }
+        return principal.role() == UserRole.ADMIN
+                || principal.role() == UserRole.SCHOOL
+                || principal.role() == UserRole.SUPER_ADMIN;
     }
 
     private User requireUser(UserPrincipal principal) {
