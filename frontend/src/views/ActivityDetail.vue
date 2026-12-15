@@ -249,7 +249,7 @@
           <span
             v-if="fx.kind === 'petal'"
             class="petal-shape"
-            :class="'shape-' + fx.shape"
+            :class="['shape-' + fx.shape, { 'fx-fade': fx.fading }]"
             :style="{
               left: fx.left + '%',
               width: fx.size + 'px',
@@ -262,6 +262,7 @@
           <span
             v-else-if="fx.kind === 'leaf'"
             class="leaf-fx"
+            :class="{ 'fx-fade': fx.fading }"
             :style="{
               left: fx.left + '%',
               fontSize: fx.size + 'px',
@@ -272,6 +273,7 @@
           <span
             v-else
             class="wish-text-fx"
+            :class="{ 'fx-fade': fx.fading }"
             :style="{
               left: fx.left + '%',
               fontSize: fx.size + 'px',
@@ -330,7 +332,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { fetchActivity, fetchActivityTeams, reportView } from '../api/activity'
@@ -571,20 +573,42 @@ async function onCelebration(type) {
 function scheduleClear() {
   if (petalTimer) clearTimeout(petalTimer)
   petalTimer = window.setTimeout(() => {
-    petals.value = []
-  }, 5600)
+    petals.value.forEach((fx) => {
+      fx.fading = true
+    })
+    petalTimer = window.setTimeout(() => {
+      petals.value = petals.value.filter((fx) => !fx.fading)
+    }, 800)
+  }, 4800)
+}
+
+function stopAmbient() {
+  if (ambientTimer) {
+    clearInterval(ambientTimer)
+    ambientTimer = null
+  }
+  if (petals.value.length > 0) {
+    petals.value.forEach((fx) => {
+      fx.fading = true
+    })
+    const timer = window.setTimeout(() => {
+      petals.value = petals.value.filter((fx) => !fx.fading)
+    }, 800)
+    ambientTimers.push(timer)
+  }
 }
 
 function spawnAmbient() {
   if (petals.value.length >= 12) return
-  const base = Date.now() + (ambientSeq++ % 1000) * 7
+  const base = 'amb-' + Date.now() + '-' + (ambientSeq++ % 1000)
   const colors = ['#ffb7c5', '#ff9ebb', '#ffd1dc', '#f78fb3', '#ffc4d6']
   const items = []
   const petalCount = Math.random() < 0.35 ? 1 : 2
   for (let i = 0; i < petalCount; i++) {
     items.push({
-      id: base + i,
+      id: base + '-p' + i,
       kind: 'petal',
+      fading: false,
       shape: Math.floor(Math.random() * 3),
       left: Math.random() * 96,
       delay: 0,
@@ -595,8 +619,9 @@ function spawnAmbient() {
   }
   if (Math.random() < 0.5) {
     items.push({
-      id: base + 500,
+      id: base + '-leaf',
       kind: 'leaf',
+      fading: false,
       emoji: Math.random() < 0.5 ? '🍃' : '🌿',
       left: Math.random() * 96,
       delay: 0,
@@ -609,10 +634,16 @@ function spawnAmbient() {
   if (usable.length === 0) return
   petals.value = [...petals.value, ...usable]
   const ids = usable.map((item) => item.id)
-  const timer = window.setTimeout(() => {
-    petals.value = petals.value.filter((item) => !ids.includes(item.id))
-  }, 5600)
-  ambientTimers.push(timer)
+  const fadeTimer = window.setTimeout(() => {
+    petals.value.forEach((item) => {
+      if (ids.includes(item.id)) item.fading = true
+    })
+    const removeTimer = window.setTimeout(() => {
+      petals.value = petals.value.filter((item) => !ids.includes(item.id))
+    }, 800)
+    ambientTimers.push(removeTimer)
+  }, 4800)
+  ambientTimers.push(fadeTimer)
 }
 
 function startAmbient() {
@@ -629,8 +660,9 @@ function spawnWish(totalClicks) {
   const items = []
   for (let i = 0; i < leafCount; i++) {
     items.push({
-      id: now + i,
+      id: 'burst-' + now + '-l' + i,
       kind: 'leaf',
+      fading: false,
       emoji: emojis[i % emojis.length],
       left: Math.random() * 96,
       delay: Math.random() * 1500,
@@ -640,15 +672,16 @@ function spawnWish(totalClicks) {
   }
   for (let i = 0; i < textCount; i++) {
     items.push({
-      id: now + 1000 + i,
+      id: 'burst-' + now + '-t' + i,
       kind: 'text',
+      fading: false,
       left: 6 + Math.random() * 78,
       delay: 200 + Math.random() * 1400,
       duration: 3200 + Math.random() * 1600,
       size: 20 + Math.random() * 12
     })
   }
-  petals.value = items
+  petals.value = [...petals.value, ...items]
   scheduleClear()
 }
 
@@ -656,9 +689,10 @@ function spawnCelebration(totalClicks) {
   const count = Math.min(8 + totalClicks * 2, 80)
   const colors = ['#ffb7c5', '#ff9ebb', '#ffd1dc', '#f78fb3', '#ffc4d6', '#f9a8c9']
   const now = Date.now()
-  petals.value = Array.from({ length: count }, (_, i) => ({
-    id: now + i,
+  const burst = Array.from({ length: count }, (_, i) => ({
+    id: 'burst-' + now + '-p' + i,
     kind: 'petal',
+    fading: false,
     shape: i % 3,
     left: Math.random() * 98,
     delay: Math.random() * 1500,
@@ -666,6 +700,7 @@ function spawnCelebration(totalClicks) {
     size: 12 + Math.random() * 14,
     color: colors[i % colors.length]
   }))
+  petals.value = [...petals.value, ...burst]
   scheduleClear()
 }
 
@@ -821,10 +856,22 @@ function statusType(status) {
   }
 }
 
+watch(
+  [() => detail.value?.status, () => counts.value.totalClicks],
+  ([status, total]) => {
+    const active = status === 'FINISHED' || (total || 0) > 0
+    if (active) {
+      startAmbient()
+    } else {
+      stopAmbient()
+    }
+  },
+  { immediate: true }
+)
+
 onMounted(async () => {
   await loadDetail()
   await loadMyRegistration()
-  startAmbient()
   loadTeams()
   loadComments()
   loadCounts()
@@ -1394,6 +1441,11 @@ onUnmounted(() => {
   pointer-events: none;
   z-index: 9999;
   overflow: hidden;
+}
+
+.fx-fade {
+  opacity: 0 !important;
+  transition: opacity 0.8s ease;
 }
 
 .petal-shape {
