@@ -31,7 +31,18 @@
               :to="item.to"
               class="nav-item"
               exact-active-class="nav-active"
-            >{{ item.label }}</router-link>
+            >
+              <el-badge
+                v-if="item.to === '/messages'"
+                :value="unreadMessages"
+                :hidden="unreadMessages === 0"
+                :max="99"
+                class="nav-badge"
+              >
+                <span class="nav-msg">📩 {{ item.label }}</span>
+              </el-badge>
+              <template v-else>{{ item.label }}</template>
+            </router-link>
           </template>
 
           <el-dropdown v-else trigger="click" @command="go">
@@ -43,7 +54,17 @@
                   :key="item.to"
                   :command="item.to"
                   :class="{ 'dropdown-active': isActive(item.to) }"
-                >{{ item.label }}</el-dropdown-item>
+                >
+                  <el-badge
+                    v-if="item.to === '/messages'"
+                    :value="unreadMessages"
+                    :hidden="unreadMessages === 0"
+                    :max="99"
+                  >
+                    <span>📩 {{ item.label }}</span>
+                  </el-badge>
+                  <template v-else>{{ item.label }}</template>
+                </el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>
@@ -73,16 +94,18 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from './stores/user'
+import { fetchConversations } from './api/social'
 
 const router = useRouter()
 const route = useRoute()
 const userStore = useUserStore()
 const keyword = ref('')
 const compact = ref(false)
+const unreadMessages = ref(0)
 const canManage = computed(() => ['ADMIN', 'SUPER_ADMIN'].includes(userStore.role))
 const canApprove = computed(() => ['SCHOOL', 'SUPER_ADMIN'].includes(userStore.role))
 const canViewStats = computed(() => ['ADMIN', 'SCHOOL', 'SUPER_ADMIN'].includes(userStore.role))
@@ -139,9 +162,27 @@ function logout() {
   router.replace('/login')
 }
 
+async function refreshUnread() {
+  if (!userStore.isLoggedIn) {
+    unreadMessages.value = 0
+    return
+  }
+  try {
+    const res = await fetchConversations()
+    unreadMessages.value = (res.data || []).reduce((sum, item) => sum + (item.unreadCount || 0), 0)
+  } catch (e) {
+    // 未读统计失败不影响导航
+  }
+}
+
+watch(() => route.fullPath, () => {
+  refreshUnread()
+})
+
 onMounted(() => {
   syncCompact()
   window.addEventListener('resize', syncCompact)
+  refreshUnread()
 })
 
 onUnmounted(() => {
@@ -248,6 +289,21 @@ onUnmounted(() => {
 
 .nav-item.more {
   padding: 0 4px;
+}
+
+.nav-msg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.nav-badge {
+  display: inline-flex;
+  align-items: center;
+}
+
+.nav-badge :deep(.el-badge__content) {
+  transform: translate(8px, -8px);
 }
 
 .search {
