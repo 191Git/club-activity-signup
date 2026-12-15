@@ -11,28 +11,36 @@
       </div>
     </div>
 
-    <div v-loading="loading" class="team-grid">
-      <article v-for="item in teams" :key="item.id" class="team-card" @click="openDetail(item.id)">
-        <div class="team-top">
-          <el-tag size="small" :type="item.status === 'OPEN' ? 'success' : 'info'">{{ item.statusLabel }}</el-tag>
-          <span class="team-count">{{ item.memberCount }} / {{ item.neededCount }} 人</span>
-        </div>
-        <h3 class="team-title">{{ item.title }}</h3>
-        <p class="team-activity">🎪 {{ item.activityTitle }}</p>
-        <p class="team-desc">{{ item.description || '队长暂未填写招募说明。' }}</p>
-        <div class="team-foot">
-          <span>还差 {{ item.remaining }} 人</span>
-          <span class="team-actions">
-            <el-tooltip v-if="canModerate" content="解散该队伍并通知队员" placement="top">
-              <el-button size="small" type="danger" plain @click.stop="onDelete(item)">删除队伍</el-button>
-            </el-tooltip>
-            <span class="detail-link">查看队伍 →</span>
-          </span>
-        </div>
-      </article>
-    </div>
-
-    <el-empty v-if="!loading && teams.length === 0" description="暂无组队招募" />
+    <section v-for="group in teamGroups" :key="group.key" class="team-group">
+      <div v-if="group.title" class="group-head">
+        <h3>{{ group.title }}</h3>
+        <span class="group-count">{{ group.items.length }}</span>
+      </div>
+      <div v-loading="loading" class="team-grid">
+        <article v-for="item in group.items" :key="item.id" class="team-card" @click="openDetail(item.id)">
+          <div class="team-top">
+            <el-tag size="small" :type="item.status === 'OPEN' ? 'success' : 'info'">{{ item.statusLabel }}</el-tag>
+            <span class="team-count">{{ item.memberCount }} / {{ item.neededCount }} 人</span>
+          </div>
+          <h3 class="team-title">{{ item.title }}</h3>
+          <p class="team-activity">🎪 {{ item.activityTitle }}</p>
+          <p v-if="item.contact" class="team-contact">📞 {{ item.contact }}</p>
+          <p class="team-desc">{{ item.description || '队长暂未填写招募说明。' }}</p>
+          <div class="team-foot">
+            <span>还差 {{ item.remaining }} 人</span>
+            <span class="team-actions">
+              <el-tooltip v-if="canModerate" content="解散该队伍并通知队员" placement="top">
+                <el-button size="small" type="danger" plain @click.stop="onDelete(item)">删除队伍</el-button>
+              </el-tooltip>
+              <span class="detail-link">查看队伍 →</span>
+            </span>
+          </div>
+        </article>
+      </div>
+      <p v-if="!loading && group.items.length === 0" class="text-muted empty-tip">
+        {{ group.title ? '暂无队伍' : '暂无组队招募' }}
+      </p>
+    </section>
 
     <el-dialog v-model="createVisible" title="发布招募" width="560px" destroy-on-close>
       <el-form ref="createFormRef" :model="createForm" :rules="createRules" label-width="96px">
@@ -64,6 +72,7 @@
     <el-dialog v-model="detailVisible" :title="detail?.title || '队伍详情'" width="580px" destroy-on-close>
       <div v-if="detail" class="detail-body">
         <p class="detail-activity">活动：{{ detail.activityTitle }}</p>
+        <p class="detail-contact">联系方式：{{ detail.contact || '队长未填写' }}</p>
         <p class="detail-desc">{{ detail.description || '队长暂未填写招募说明。' }}</p>
         <div class="detail-progress">
           <el-tag size="small" :type="detail.status === 'OPEN' ? 'success' : 'info'">{{ detail.statusLabel }}</el-tag>
@@ -132,6 +141,18 @@ const createRules = {
 }
 
 const canModerate = computed(() => ['ADMIN', 'SCHOOL', 'SUPER_ADMIN'].includes(userStore.role))
+
+// 登录后按归属分三组；游客只显示一组「全部招募」
+const teamGroups = computed(() => {
+  if (!userStore.isLoggedIn) {
+    return [{ key: 'all', title: '', items: teams.value }]
+  }
+  return [
+    { key: 'mine', title: '我发起的', items: teams.value.filter((item) => item.mine) },
+    { key: 'joined', title: '我参与的', items: teams.value.filter((item) => !item.mine && item.joined) },
+    { key: 'other', title: '其他招募', items: teams.value.filter((item) => !item.mine && !item.joined) }
+  ]
+})
 const isSelfMember = computed(() => (detail.value?.members || []).some((m) => m.self))
 
 async function load() {
@@ -281,6 +302,42 @@ onMounted(async () => {
   margin-left: 8px;
 }
 
+.team-group {
+  margin-bottom: 26px;
+}
+
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.group-head h3 {
+  margin: 0;
+  font-size: 18px;
+  color: #10243a;
+}
+
+.group-count {
+  font-size: 12.5px;
+  color: #55677c;
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: #eef3f8;
+}
+
+.empty-tip {
+  font-size: 13px;
+  padding: 6px 2px 0;
+}
+
+.team-contact {
+  margin: 0;
+  font-size: 12.5px;
+  color: #55677c;
+}
+
 .team-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -383,6 +440,12 @@ onMounted(async () => {
   margin: 0;
   color: #2f5878;
   font-size: 13.5px;
+}
+
+.detail-contact {
+  margin: 0;
+  color: #55677c;
+  font-size: 13px;
 }
 
 .detail-desc {
