@@ -83,7 +83,7 @@
       />
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="form.id ? '编辑活动' : '新建活动'" width="640px" destroy-on-close>
+    <el-dialog v-model="dialogVisible" :title="form.id ? '编辑活动' : '新建活动'" width="640px" align-center :close-on-click-modal="false" destroy-on-close>
       <el-form ref="formRef" :model="form" :rules="rules" label-width="96px">
         <el-form-item label="活动名称" prop="title">
           <el-input v-model="form.title" maxlength="100" show-word-limit />

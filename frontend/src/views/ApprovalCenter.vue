@@ -56,7 +56,7 @@
       </el-tab-pane>
     </el-tabs>
 
-    <el-dialog v-model="dialogVisible" :title="mode === 'approve' ? '审批通过' : '驳回活动'" width="480px">
+    <el-dialog v-model="dialogVisible" :title="mode === 'approve' ? '审批通过' : '驳回活动'" width="480px" align-center :close-on-click-modal="false">
       <p class="dialog-title">{{ current?.title }}</p>
       <el-input
         v-model="remark"
