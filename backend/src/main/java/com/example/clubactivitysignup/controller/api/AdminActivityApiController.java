@@ -61,6 +61,14 @@ public class AdminActivityApiController {
         return ApiResponse.ok(PageDto.of(result, ActivityDetailDto::from));
     }
 
+    /** 管理员查看活动完整详情（草稿 / 待审批等全部状态均可看，含审批意见与图片）。 */
+    @GetMapping("/{id}")
+    public ApiResponse<ActivityDetailDto> detail(@PathVariable Long id) {
+        Activity activity = activityService.findById(id)
+                .orElseThrow(() -> new BizException(404, "活动不存在或已被删除"));
+        return ApiResponse.ok(ActivityDetailDto.from(activity));
+    }
+
     /** 新建活动：落库为草稿，提交人取当前登录用户（不信任前端传来的 userId）。 */
     @PostMapping
     public ApiResponse<ActivityDetailDto> create(

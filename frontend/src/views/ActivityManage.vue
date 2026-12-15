@@ -51,6 +51,9 @@
       <el-table-column label="操作" width="220" align="center" header-align="center" fixed="right">
         <template #default="{ row }">
           <div class="op-cell">
+            <el-tooltip content="查看活动完整信息" placement="top">
+              <span><el-button link type="primary" @click="openDetail(row)">查看详情</el-button></span>
+            </el-tooltip>
             <el-tooltip v-if="['DRAFT', 'REJECTED'].includes(row.approvalStatus)" content="编辑该活动" placement="top">
               <span><el-button link type="primary" @click="openEdit(row)">编辑</el-button></span>
             </el-tooltip>
@@ -82,6 +85,45 @@
         @current-change="handlePageChange"
       />
     </div>
+
+    <el-dialog v-model="detailVisible" title="活动详情" width="720px" align-center :close-on-click-modal="false" destroy-on-close>
+      <div v-if="detailData" class="detail-view">
+        <div class="dv-row"><span class="dv-label">活动名称</span><span>{{ detailData.title }}</span></div>
+        <div class="dv-row"><span class="dv-label">活动分类</span><span>{{ detailData.categoryLabel || '—' }}</span></div>
+        <div class="dv-row"><span class="dv-label">主办社团</span><span>{{ detailData.organizer || '—' }}</span></div>
+        <div class="dv-row"><span class="dv-label">主办学院</span><span>{{ detailData.college || '—' }}</span></div>
+        <div class="dv-row"><span class="dv-label">活动负责人</span><span>{{ detailData.leaders || '—' }}</span></div>
+        <div class="dv-row"><span class="dv-label">活动地点</span><span>{{ detailData.location || '—' }}</span></div>
+        <div class="dv-row"><span class="dv-label">起止时间</span><span>{{ formatTime(detailData.startTime) }} ~ {{ formatTime(detailData.endTime) }}</span></div>
+        <div class="dv-row"><span class="dv-label">人数上限</span><span>{{ detailData.capacity }} 人（已报名 {{ detailData.registeredCount }} 人）</span></div>
+        <div class="dv-row"><span class="dv-label">开放组队</span><span>{{ detailData.allowTeam ? '是' : '否' }}</span></div>
+        <div class="dv-row"><span class="dv-label">活动简介</span><span class="dv-text">{{ detailData.description || '—' }}</span></div>
+        <div class="dv-row">
+          <span class="dv-label">审批状态</span>
+          <span>
+            <el-tag size="small" :type="approvalType(detailData.approvalStatus)">{{ detailData.approvalStatusLabel }}</el-tag>
+            <el-tag size="small" type="info" class="dv-status">{{ detailData.statusLabel }}</el-tag>
+          </span>
+        </div>
+        <div class="dv-row"><span class="dv-label">审批意见</span><span class="dv-text">{{ detailData.approvalRemark || '—' }}</span></div>
+        <div class="dv-row"><span class="dv-label">报名数</span><span>{{ detailData.registeredCount }} 人</span></div>
+        <div v-if="detailData.stampUrl" class="dv-row">
+          <span class="dv-label">盖章图片</span>
+          <span>
+            <el-image
+              :src="detailData.stampUrl"
+              :preview-src-list="[detailData.stampUrl]"
+              :preview-teleported="true"
+              fit="contain"
+              class="dv-stamp"
+            />
+          </span>
+        </div>
+      </div>
+      <template #footer>
+        <el-button @click="detailVisible = false">关闭</el-button>
+      </template>
+    </el-dialog>
 
     <el-dialog v-model="dialogVisible" :title="form.id ? '编辑活动' : '新建活动'" width="640px" align-center :close-on-click-modal="false" destroy-on-close>
       <el-form ref="formRef" :model="form" :rules="rules" label-width="96px">
@@ -179,6 +221,7 @@ import {
   createActivity,
   deleteActivity,
   fetchAdminActivities,
+  fetchAdminActivity,
   publishActivity,
   submitActivity,
   updateActivity,
@@ -211,6 +254,8 @@ const statusFilter = ref('')
 const loading = ref(false)
 
 const dialogVisible = ref(false)
+const detailVisible = ref(false)
+const detailData = ref(null)
 const saving = ref(false)
 const formRef = ref()
 const form = reactive({
@@ -238,6 +283,16 @@ const rules = {
   location: [{ required: true, message: '请输入活动地点', trigger: 'blur' }],
   capacity: [{ required: true, message: '请输入人数上限', trigger: 'blur' }],
   description: [{ required: true, message: '请填写活动简介', trigger: 'blur' }]
+}
+
+async function openDetail(row) {
+  try {
+    const res = await fetchAdminActivity(row.id)
+    detailData.value = res.data
+    detailVisible.value = true
+  } catch (e) {
+    ElMessage.error(e.message)
+  }
 }
 
 async function load() {
@@ -478,6 +533,42 @@ onMounted(load)
 .link {
   color: #1f5c8b;
   text-decoration: none;
+}
+
+.detail-view {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dv-row {
+  display: flex;
+  gap: 12px;
+  font-size: 13.5px;
+  color: #10243a;
+  line-height: 1.6;
+}
+
+.dv-label {
+  flex: 0 0 84px;
+  color: #8a97a8;
+}
+
+.dv-text {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.dv-status {
+  margin-left: 6px;
+}
+
+.dv-stamp {
+  width: 180px;
+  height: 120px;
+  border-radius: 10px;
+  border: 1px solid #e6ebf2;
+  background: #fafbfc;
 }
 
 .upload-row {

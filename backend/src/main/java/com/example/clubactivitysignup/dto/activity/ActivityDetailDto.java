@@ -33,7 +33,8 @@ public record ActivityDetailDto(
         String heatLevel,
         LocalDateTime createdAt,
         String coverUrl,
-        String stampUrl) {
+        String stampUrl,
+        String approvalRemark) {
 
     public static ActivityDetailDto from(Activity activity) {
         return new ActivityDetailDto(
@@ -62,6 +63,7 @@ public record ActivityDetailDto(
                 activity.getHeatLevel(),
                 activity.getCreatedAt(),
                 activity.getCoverUrl(),
-                activity.getStampUrl());
+                activity.getStampUrl(),
+                activity.getApprovalRemark());
     }
 }

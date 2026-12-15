@@ -1,5 +1,10 @@
 import request from './request'
 
+/** 管理端单个活动完整详情（含审批意见与图片） */
+export function fetchAdminActivity(id) {
+  return request.get(`/admin/activities/${id}`)
+}
+
 /** 管理端分页列表：params = { keyword, status, page, size } */
 export function fetchAdminActivities(params) {
   return request.get('/admin/activities', { params })
