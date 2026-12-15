@@ -101,6 +101,7 @@
           :key="item.id"
           v-reveal="i * 60"
           class="latest-card"
+          :style="item.coverUrl ? { '--card-bg': 'url(' + item.coverUrl + ')' } : {}"
           shadow="hover"
           @click="router.push(`/activities/${item.id}`)"
         >
@@ -452,7 +453,12 @@ onMounted(() => {
 
 .latest-card {
   cursor: pointer;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
+  background-color: #fff;
+  background-image: linear-gradient(rgba(255, 255, 255, 0.74), rgba(255, 255, 255, 0.84)), var(--card-bg, none);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
 }
 
 .latest-card :deep(.el-card__body) {

@@ -18,6 +18,7 @@
           :key="item.id"
           v-reveal="i * 50"
           class="activity-card"
+          :style="item.coverUrl ? { '--card-bg': 'url(' + item.coverUrl + ')' } : {}"
           @click="goDetail(item.id)"
         >
           <div class="card-body">
@@ -269,7 +270,7 @@ onMounted(loadAll)
   content: "";
   position: absolute;
   inset: 0;
-  background: url('../assets/landscape.jpg') center / cover no-repeat;
+  background: var(--card-bg, url('../assets/landscape.jpg')) center / cover no-repeat;
   opacity: 0.45;
   transition: transform 0.5s ease;
 }

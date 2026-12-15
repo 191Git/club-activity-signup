@@ -138,6 +138,30 @@
         <el-form-item label="活动简介" prop="description">
           <el-input v-model="form.description" type="textarea" :rows="5" maxlength="2000" show-word-limit />
         </el-form-item>
+        <el-form-item label="活动背景图">
+          <div class="upload-row">
+            <el-upload :show-file-list="false" accept="image/png,image/jpeg" :http-request="onUploadCover">
+              <el-button>上传背景图</el-button>
+            </el-upload>
+            <span class="text-muted small">支持 JPG / PNG；不上传则使用默认背景</span>
+          </div>
+          <div v-if="form.coverUrl" class="upload-preview">
+            <el-image :src="form.coverUrl" fit="cover" class="upload-thumb" />
+            <el-button link type="danger" @click="form.coverUrl = ''">移除</el-button>
+          </div>
+        </el-form-item>
+        <el-form-item label="盖章图片">
+          <div class="upload-row">
+            <el-upload :show-file-list="false" accept="image/png,image/jpeg" :http-request="onUploadStamp">
+              <el-button>上传盖章图片</el-button>
+            </el-upload>
+            <span class="text-muted small">作为审批佐证，仅在详情页展示</span>
+          </div>
+          <div v-if="form.stampUrl" class="upload-preview">
+            <el-image :src="form.stampUrl" fit="cover" class="upload-thumb" />
+            <el-button link type="danger" @click="form.stampUrl = ''">移除</el-button>
+          </div>
+        </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
@@ -150,6 +174,7 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { uploadImage } from '../api/upload'
 import {
   createActivity,
   deleteActivity,
@@ -201,6 +226,8 @@ const form = reactive({
   description: '',
   college: '',
   leaders: '',
+  coverUrl: '',
+  stampUrl: '',
   allowTeam: true
 })
 
@@ -282,6 +309,8 @@ function openCreate() {
   form.description = ''
   form.college = ''
   form.leaders = ''
+  form.coverUrl = ''
+  form.stampUrl = ''
   form.allowTeam = true
   dialogVisible.value = true
 }
@@ -299,8 +328,28 @@ function openEdit(row) {
   form.description = row.description || ''
   form.college = row.college || ''
   form.leaders = row.leaders || ''
+  form.coverUrl = row.coverUrl || ''
+  form.stampUrl = row.stampUrl || ''
   form.allowTeam = row.allowTeam
   dialogVisible.value = true
+}
+
+async function uploadField(options, field) {
+  try {
+    const res = await uploadImage(options.file)
+    form[field] = res.data.url
+    ElMessage.success('图片上传成功')
+  } catch (e) {
+    ElMessage.error(e.message || '图片上传失败')
+  }
+}
+
+function onUploadCover(options) {
+  return uploadField(options, 'coverUrl')
+}
+
+function onUploadStamp(options) {
+  return uploadField(options, 'stampUrl')
 }
 
 async function onSave() {
@@ -325,6 +374,8 @@ async function onSave() {
     description: form.description,
     college: form.college.trim() || null,
     leaders: form.leaders.trim() || null,
+    coverUrl: form.coverUrl || '',
+    stampUrl: form.stampUrl || '',
     allowTeam: form.allowTeam
   }
   if (form.id) {
@@ -427,6 +478,33 @@ onMounted(load)
 .link {
   color: #1f5c8b;
   text-decoration: none;
+}
+
+.upload-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.upload-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.upload-thumb {
+  width: 150px;
+  height: 86px;
+  border-radius: 10px;
+  border: 1px solid #e6ebf2;
+  background: #fafbfc;
+}
+
+.small {
+  font-size: 12px;
+  color: #8a97a8;
 }
 
 .time-pair {

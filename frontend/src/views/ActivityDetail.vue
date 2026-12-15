@@ -12,7 +12,7 @@
           <el-button v-if="userStore.isLoggedIn" plain @click="router.push('/messages')">我的私信</el-button>
         </div>
 
-        <div class="hero">
+        <div class="hero" :style="heroStyle">
           <div class="hero-title-row">
             <h1 class="hero-title">{{ detail.title }}</h1>
             <el-tag size="small" class="status-tag" :type="statusType(detail.status)">{{ detail.statusLabel }}</el-tag>
@@ -34,6 +34,18 @@
               <div><span class="label">主办学院</span><span>{{ detail.college || '—' }}</span></div>
               <div><span class="label">活动负责人</span><span>{{ detail.leaders || '—' }}</span></div>
               <div v-if="!canSignup"><span class="label">审批状态</span><span>{{ detail.approvalStatusLabel }}</span></div>
+            </div>
+            <div v-if="detail.stampUrl" class="stamp-box">
+              <span class="stamp-label">部门盖章</span>
+              <el-image
+                :src="detail.stampUrl"
+                :preview-src-list="[detail.stampUrl]"
+                :preview-teleported="true"
+                fit="contain"
+                class="stamp-img"
+              >
+                <template #error><span class="text-muted">盖章图片加载失败</span></template>
+              </el-image>
             </div>
           </el-card>
 
@@ -399,6 +411,16 @@ const commentText = ref('')
 const commentSending = ref(false)
 const counts = ref({ wishClicks: 0, celebrateClicks: 0, totalClicks: 0 })
 const petals = ref([])
+
+const heroStyle = computed(() => {
+  const cover = detail.value?.coverUrl
+  if (!cover) return {}
+  return {
+    backgroundImage: `linear-gradient(135deg, rgba(18, 58, 94, 0.82), rgba(26, 77, 115, 0.62)), url(${cover})`,
+    backgroundSize: 'cover',
+    backgroundPosition: 'center'
+  }
+})
 
 const canCelebrate = computed(() => detail.value?.status === 'FINISHED')
 
@@ -1037,6 +1059,27 @@ onUnmounted(() => {
   margin: 0 0 12px;
   color: #10243a;
   font-size: 16px;
+}
+
+.stamp-box {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stamp-label {
+  font-size: 12px;
+  color: #8a97a8;
+}
+
+.stamp-img {
+  width: 180px;
+  height: 120px;
+  border-radius: 10px;
+  border: 1px solid #e6ebf2;
+  background: #fafbfc;
+  cursor: zoom-in;
 }
 
 .info-grid {

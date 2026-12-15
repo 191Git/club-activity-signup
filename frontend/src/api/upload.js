@@ -11,3 +11,10 @@ export function uploadAttachment(activityId, file) {
   formData.append('file', file)
   return request.post(`/activities/${activityId}/attachments`, formData)
 }
+
+/** 通用图片上传（登录用户）：返回 { url, storedName, fileSize } */
+export function uploadImage(file) {
+  const data = new FormData()
+  data.append('file', file)
+  return request.post('/uploads/image', data)
+}
