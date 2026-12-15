@@ -48,23 +48,25 @@
       <el-table-column label="报名" width="100">
         <template #default="{ row }">{{ row.registeredCount }} / {{ row.capacity }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="330" fixed="right">
+      <el-table-column label="操作" width="220" align="center" header-align="center" fixed="right">
         <template #default="{ row }">
-          <el-tooltip v-if="['DRAFT', 'REJECTED'].includes(row.approvalStatus)" content="编辑该活动" placement="top">
-            <span><el-button link type="primary" @click="openEdit(row)">编辑</el-button></span>
-          </el-tooltip>
-          <el-tooltip v-if="['DRAFT', 'REJECTED'].includes(row.approvalStatus)" content="提交学校审批" placement="top">
-            <span><el-button link type="success" @click="onSubmit(row)">提交审批</el-button></span>
-          </el-tooltip>
-          <el-tooltip v-if="row.approvalStatus === 'PENDING'" content="撤回审批申请" placement="top">
-            <span><el-button type="warning" plain size="small" @click="onWithdraw(row)">撤回</el-button></span>
-          </el-tooltip>
-          <el-tooltip v-if="row.approvalStatus === 'APPROVED'" content="发布该活动" placement="top">
-            <span><el-button link type="success" @click="onPublish(row)">发布</el-button></span>
-          </el-tooltip>
-          <el-tooltip v-if="row.approvalStatus !== 'PENDING'" content="删除该活动，不可恢复" placement="top">
-            <span><el-button type="danger" plain size="small" @click="onDelete(row)">删除</el-button></span>
-          </el-tooltip>
+          <div class="op-cell">
+            <el-tooltip v-if="['DRAFT', 'REJECTED'].includes(row.approvalStatus)" content="编辑该活动" placement="top">
+              <span><el-button link type="primary" @click="openEdit(row)">编辑</el-button></span>
+            </el-tooltip>
+            <el-tooltip v-if="['DRAFT', 'REJECTED'].includes(row.approvalStatus)" content="提交学校审批" placement="top">
+              <span><el-button link type="success" @click="onSubmit(row)">提交审批</el-button></span>
+            </el-tooltip>
+            <el-tooltip v-if="row.approvalStatus === 'PENDING'" content="撤回审批申请" placement="top">
+              <span><el-button type="warning" plain size="small" @click="onWithdraw(row)">撤回</el-button></span>
+            </el-tooltip>
+            <el-tooltip v-if="row.approvalStatus === 'APPROVED'" content="发布该活动" placement="top">
+              <span><el-button link type="success" @click="onPublish(row)">发布</el-button></span>
+            </el-tooltip>
+            <el-tooltip v-if="row.approvalStatus !== 'PENDING'" content="删除该活动，不可恢复" placement="top">
+              <span><el-button type="danger" plain size="small" @click="onDelete(row)">删除</el-button></span>
+            </el-tooltip>
+          </div>
         </template>
       </el-table-column>
       </el-table>
@@ -426,7 +428,20 @@ onMounted(load)
 }
 
 .round-table :deep(.el-table__header-wrapper th.el-table__cell) {
-  background: #f5f7fa;
+  background: #f7f9fc;
+  font-weight: 600;
+}
+
+.round-table :deep(.el-table__cell) {
+  border-right: 1px solid #eef2f7;
+}
+
+.op-cell {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 .round-table :deep(.el-table__body tr:hover > td.el-table__cell) {
