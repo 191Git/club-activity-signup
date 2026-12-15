@@ -95,3 +95,41 @@ body {
     animation: none !important;
   }
 }
+
+/* ---------- 管理端表格统一风格（活动管理 / 审批中心 / 举报处理） ---------- */
+.club-table.el-table {
+  border: 1px solid var(--club-line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.club-table .el-table__inner-wrapper {
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.club-table .el-table__body-wrapper {
+  border-radius: 0 0 14px 14px;
+  overflow: hidden;
+}
+
+.club-table .el-table__header-wrapper th.el-table__cell {
+  background: #f7f9fc;
+  font-weight: 600;
+}
+
+.club-table.el-table .el-table__cell {
+  border-right: 1px solid #eef2f7;
+}
+
+.club-table .el-table__body tr:hover > td.el-table__cell {
+  background: #f7fafd;
+}
+
+.op-cell {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}

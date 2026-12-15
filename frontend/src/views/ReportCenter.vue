@@ -12,7 +12,7 @@
       </el-select>
     </div>
 
-    <el-table v-loading="loading" :data="rows" border stripe>
+    <el-table v-loading="loading" :data="rows" class="club-table" stripe style="width: 100%">
       <el-table-column prop="id" label="ID" width="70" />
       <el-table-column prop="targetType" label="类型" width="130" />
       <el-table-column prop="reporterNickname" label="举报人" width="150" />
@@ -26,17 +26,19 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="210" fixed="right">
+      <el-table-column label="操作" width="210" align="center" header-align="center" fixed="right">
         <template #default="{ row }">
-          <template v-if="row.status === 'PENDING'">
-            <el-tooltip content="驳回该举报" placement="top">
-              <span><el-button size="small" @click="handle(row, 'DISMISS')">驳回</el-button></span>
-            </el-tooltip>
-            <el-tooltip content="删除被举报内容" placement="top">
-              <span><el-button size="small" type="danger" @click="handle(row, 'DELETE_TARGET')">删除内容</el-button></span>
-            </el-tooltip>
-          </template>
-          <span v-else class="text-muted">已处理</span>
+          <div class="op-cell">
+            <template v-if="row.status === 'PENDING'">
+              <el-tooltip content="驳回该举报" placement="top">
+                <span><el-button size="small" @click="handle(row, 'DISMISS')">驳回</el-button></span>
+              </el-tooltip>
+              <el-tooltip content="删除被举报内容" placement="top">
+                <span><el-button size="small" type="danger" @click="handle(row, 'DELETE_TARGET')">删除内容</el-button></span>
+              </el-tooltip>
+            </template>
+            <span v-else class="text-muted">已处理</span>
+          </div>
         </template>
       </el-table-column>
     </el-table>

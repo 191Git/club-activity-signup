@@ -10,7 +10,7 @@
 
     <el-tabs v-model="activeTab" @tab-change="onTabChange">
       <el-tab-pane :label="`待审批（${pending.length}）`" name="pending">
-        <el-table v-loading="loading" :data="pending" border stripe style="width: 100%">
+        <el-table v-loading="loading" :data="pending" class="club-table" stripe style="width: 100%">
           <el-table-column prop="title" label="活动名称" min-width="200" />
           <el-table-column prop="categoryLabel" label="分类" width="100" />
           <el-table-column prop="organizer" label="主办社团" width="140" />
@@ -23,10 +23,12 @@
               <span class="ellipsis">{{ row.description || '-' }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="160" fixed="right">
+          <el-table-column label="操作" width="160" align="center" header-align="center" fixed="right">
             <template #default="{ row }">
-              <el-button link type="success" @click="openDialog(row, 'approve')">通过</el-button>
-              <el-button link type="danger" @click="openDialog(row, 'reject')">驳回</el-button>
+              <div class="op-cell">
+                <el-button link type="success" @click="openDialog(row, 'approve')">通过</el-button>
+                <el-button link type="danger" @click="openDialog(row, 'reject')">驳回</el-button>
+              </div>
             </template>
           </el-table-column>
         </el-table>
@@ -34,7 +36,7 @@
       </el-tab-pane>
 
       <el-tab-pane :label="`已处理（${processed.length}）`" name="processed">
-        <el-table v-loading="loading" :data="processed" border stripe style="width: 100%">
+        <el-table v-loading="loading" :data="processed" class="club-table" stripe style="width: 100%">
           <el-table-column prop="title" label="活动名称" min-width="220" />
           <el-table-column prop="categoryLabel" label="分类" width="100" />
           <el-table-column prop="organizer" label="主办社团" width="140" />
