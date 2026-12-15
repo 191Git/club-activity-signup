@@ -61,6 +61,14 @@ public class Activity {
     @Column(length = 255)
     private String leaders;
 
+    @Size(max = 255, message = "活动背景图地址过长")
+    @Column(name = "cover_url", length = 255)
+    private String coverUrl;
+
+    @Size(max = 255, message = "盖章图片地址过长")
+    @Column(name = "stamp_url", length = 255)
+    private String stampUrl;
+
     @NotBlank(message = "请填写活动地点")
     @Size(max = 100, message = "活动地点过长")
     @Column(nullable = false, length = 100)
@@ -444,6 +452,22 @@ public class Activity {
 
     public void setLeaders(String leaders) {
         this.leaders = leaders;
+    }
+
+    public String getCoverUrl() {
+        return coverUrl;
+    }
+
+    public void setCoverUrl(String coverUrl) {
+        this.coverUrl = coverUrl;
+    }
+
+    public String getStampUrl() {
+        return stampUrl;
+    }
+
+    public void setStampUrl(String stampUrl) {
+        this.stampUrl = stampUrl;
     }
 
     public int getRegisteredCount() {

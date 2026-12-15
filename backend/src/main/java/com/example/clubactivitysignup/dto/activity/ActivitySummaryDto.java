@@ -25,7 +25,8 @@ public record ActivitySummaryDto(
         int viewCount,
         int wishCount,
         String heatLevel,
-        String descriptionExcerpt) {
+        String descriptionExcerpt,
+        String coverUrl) {
 
     public static ActivitySummaryDto from(Activity activity) {
         return new ActivitySummaryDto(
@@ -46,6 +47,7 @@ public record ActivitySummaryDto(
                 activity.getViewCount(),
                 activity.getWishCount(),
                 activity.getHeatLevel(),
-                activity.getDescriptionExcerpt());
+                activity.getDescriptionExcerpt(),
+                activity.getCoverUrl());
     }
 }

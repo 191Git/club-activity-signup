@@ -94,6 +94,12 @@ public class AdminActivityApiController {
         if (request.leaders() == null) {
             form.setLeaders(existing.getLeaders());
         }
+        if (request.coverUrl() == null) {
+            form.setCoverUrl(existing.getCoverUrl());
+        }
+        if (request.stampUrl() == null) {
+            form.setStampUrl(existing.getStampUrl());
+        }
         form.setStatus(request.status() != null ? request.status() : existing.getStatus());
         form.setAllowTeam(request.allowTeam() != null ? request.allowTeam() : existing.isAllowTeam());
         Activity updated = activityService.update(id, form);
@@ -157,6 +163,23 @@ public class AdminActivityApiController {
         form.setDescription(request.description());
         form.setCollege(request.college());
         form.setLeaders(request.leaders());
+        form.setCoverUrl(normalizeUploadUrl(request.coverUrl(), "活动背景图"));
+        form.setStampUrl(normalizeUploadUrl(request.stampUrl(), "盖章图片"));
+    }
+
+    /** 图片地址只接受本站上传接口返回的 /uploads/ 路径。 */
+    private String normalizeUploadUrl(String url, String label) {
+        if (url == null) {
+            return null;
+        }
+        String trimmed = url.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        if (!trimmed.startsWith("/uploads/")) {
+            throw new BizException(400, label + "地址不合法");
+        }
+        return trimmed;
     }
 
     private void validateTimeRange(ActivityUpsertRequest request) {

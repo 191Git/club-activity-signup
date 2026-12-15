@@ -167,6 +167,10 @@ public class ActivityService {
         activity.setCapacity(form.getCapacity());
         activity.setStatus(form.getStatus());
         activity.setDescription(form.getDescription());
+        activity.setCollege(form.getCollege());
+        activity.setLeaders(form.getLeaders());
+        activity.setCoverUrl(form.getCoverUrl());
+        activity.setStampUrl(form.getStampUrl());
         activity.setAllowTeam(form.isAllowTeam());
         activity.setUpdatedAt(LocalDateTime.now());
         return activityRepository.save(activity);

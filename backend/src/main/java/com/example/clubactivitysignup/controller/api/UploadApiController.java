@@ -37,6 +37,17 @@ public class UploadApiController {
         this.attachmentRepository = attachmentRepository;
     }
 
+    /** 通用图片上传：不绑定活动，返回 /uploads/xxx；仅登录用户可用。 */
+    @PostMapping(value = "/api/uploads/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResponse<UploadResponse> uploadImage(@RequestParam("file") MultipartFile file,
+                                                   @AuthenticationPrincipal UserPrincipal principal) {
+        if (principal == null) {
+            throw new BizException(1002, "未登录或登录已过期，请重新登录");
+        }
+        String storedName = fileStorageService.store(file);
+        return ApiResponse.ok("上传成功", new UploadResponse("/uploads/" + storedName, storedName, file.getSize()));
+    }
+
     @PostMapping(value = "/api/activities/{id}/attachments", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<UploadResponse> upload(@PathVariable Long id,
                                               @RequestParam("file") MultipartFile file,

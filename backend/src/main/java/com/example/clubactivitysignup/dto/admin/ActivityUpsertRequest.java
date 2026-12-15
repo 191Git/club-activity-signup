@@ -51,6 +51,12 @@ public record ActivityUpsertRequest(
         @Size(max = 255, message = "活动负责人过长")
         String leaders,
 
+        @Size(max = 255, message = "活动背景图地址过长")
+        String coverUrl,
+
+        @Size(max = 255, message = "盖章图片地址过长")
+        String stampUrl,
+
         /** 可空：修改时沿用原值。 */
         Boolean allowTeam
 ) {

@@ -31,7 +31,9 @@ public record ActivityDetailDto(
         int viewCount,
         int wishCount,
         String heatLevel,
-        LocalDateTime createdAt) {
+        LocalDateTime createdAt,
+        String coverUrl,
+        String stampUrl) {
 
     public static ActivityDetailDto from(Activity activity) {
         return new ActivityDetailDto(
@@ -58,6 +60,8 @@ public record ActivityDetailDto(
                 activity.getViewCount(),
                 activity.getWishCount(),
                 activity.getHeatLevel(),
-                activity.getCreatedAt());
+                activity.getCreatedAt(),
+                activity.getCoverUrl(),
+                activity.getStampUrl());
     }
 }
