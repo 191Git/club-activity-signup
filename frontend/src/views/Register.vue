@@ -7,8 +7,8 @@
       </div>
 
       <el-form ref="formRef" :model="form" :rules="rules" label-position="top" @submit.prevent="onSubmit">
-        <el-form-item label="账号" prop="username">
-          <el-input v-model="form.username" placeholder="3-20 位，例如 2024001" clearable />
+        <el-form-item label="学号" prop="username">
+          <el-input v-model="form.username" placeholder="如 20242122060" clearable />
         </el-form-item>
         <el-form-item label="密码" prop="password">
           <el-input v-model="form.password" type="password" show-password placeholder="6-30 位" />
@@ -17,10 +17,7 @@
           <el-input v-model="form.confirmPassword" type="password" show-password placeholder="再输入一次密码" />
         </el-form-item>
         <el-form-item label="真实姓名" prop="realName">
-          <el-input v-model="form.realName" placeholder="用于活动名单展示" />
-        </el-form-item>
-        <el-form-item label="学号" prop="studentNo">
-          <el-input v-model="form.studentNo" placeholder="选填，唯一" />
+          <el-input v-model="form.realName" placeholder="仅管理员与活动负责人可见" />
         </el-form-item>
         <el-button class="submit" type="primary" :loading="loading" @click="onSubmit">注册并登录</el-button>
       </el-form>
@@ -49,14 +46,13 @@ const form = reactive({
   username: '',
   password: '',
   confirmPassword: '',
-  realName: '',
-  studentNo: ''
+  realName: ''
 })
 
 const rules = {
   username: [
-    { required: true, message: '请输入账号', trigger: 'blur' },
-    { min: 3, max: 20, message: '账号长度需在 3-20 个字符之间', trigger: 'blur' }
+    { required: true, message: '请输入学号', trigger: 'blur' },
+    { min: 3, max: 20, message: '学号长度需在 3-20 个字符之间', trigger: 'blur' }
   ],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
@@ -82,11 +78,12 @@ async function onSubmit() {
 
   loading.value = true
   try {
+    const studentNo = form.username.trim()
     const res = await register({
-      username: form.username.trim(),
+      username: studentNo,
       password: form.password,
       realName: form.realName.trim(),
-      studentNo: form.studentNo.trim() || null
+      studentNo
     })
     userStore.setAuth(res.data)
     ElMessage.success('注册成功，已自动登录')
