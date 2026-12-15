@@ -115,7 +115,12 @@
         </el-card>
 
         <el-card shadow="never" class="block">
-          <h3 class="block-title">本活动的组队招募</h3>
+          <div class="block-head">
+            <h3 class="block-title">本活动的组队招募</h3>
+            <el-tooltip v-if="myRegistration" content="已报名后可发布队伍招募" placement="top">
+              <span><el-button type="primary" plain size="small" @click="goCreateTeam">发布招募</el-button></span>
+            </el-tooltip>
+          </div>
           <div v-if="teamsLoading" class="text-muted">加载中…</div>
           <div v-else-if="teams.length === 0" class="text-muted">暂无组队</div>
           <div v-else class="team-list">
@@ -781,6 +786,10 @@ async function removeTeam(team) {
   }
 }
 
+function goCreateTeam() {
+  router.push({ path: '/teams', query: { create: '1', activityId: String(activityId) } })
+}
+
 function dmMember(member) {
   router.push({ path: '/messages', query: { peer: member.peerRef, nickname: member.nickname } })
 }
@@ -1044,6 +1053,17 @@ onUnmounted(() => {
 .team-hint {
   margin-left: auto;
   color: #e04a1f;
+}
+
+.block-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.block-head .block-title {
+  margin-bottom: 0;
 }
 
 .team-item.clickable {

@@ -10,6 +10,11 @@ export function fetchTeamDetail(id) {
   return request.get(`/teams/${id}`)
 }
 
+/** 已报名该活动的登录用户：发布队伍招募 */
+export function createTeam(payload) {
+  return request.post('/teams', payload)
+}
+
 /** 登录：加入队伍（同一事务内联动报名活动） */
 export function joinTeam(id) {
   return request.post(`/teams/${id}/join`)

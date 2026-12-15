@@ -5,7 +5,10 @@
         <h2 class="title">组队招募</h2>
         <p class="text-muted">点击队伍查看成员、私信队友；加入队伍会自动报名该活动</p>
       </div>
-      <el-button @click="router.push('/activities')">去活动广场</el-button>
+      <div class="head-actions">
+        <el-button type="primary" @click="openCreate">发布招募</el-button>
+        <el-button @click="router.push('/activities')">去活动广场</el-button>
+      </div>
     </div>
 
     <div v-loading="loading" class="team-grid">
@@ -30,6 +33,33 @@
     </div>
 
     <el-empty v-if="!loading && teams.length === 0" description="暂无组队招募" />
+
+    <el-dialog v-model="createVisible" title="发布招募" width="560px" destroy-on-close>
+      <el-form ref="createFormRef" :model="createForm" :rules="createRules" label-width="96px">
+        <el-form-item label="活动" prop="activityId">
+          <el-select v-model="createForm.activityId" placeholder="请选择活动" style="width: 100%" :loading="activitiesLoading">
+            <el-option v-for="act in activities" :key="act.id" :label="act.title" :value="act.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="招募标题" prop="title">
+          <el-input v-model="createForm.title" maxlength="60" show-word-limit placeholder="如：竞赛小队找两名队友" />
+        </el-form-item>
+        <el-form-item label="招募说明" prop="description">
+          <el-input v-model="createForm.description" type="textarea" :rows="3" maxlength="500" show-word-limit />
+        </el-form-item>
+        <el-form-item label="需要人数" prop="neededCount">
+          <el-input-number v-model="createForm.neededCount" :min="2" :max="50" />
+          <span class="text-muted small">含队长共需人数</span>
+        </el-form-item>
+        <el-form-item label="联系方式" prop="contact">
+          <el-input v-model="createForm.contact" maxlength="100" placeholder="选填，如 QQ / 微信" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="createVisible = false">取消</el-button>
+        <el-button type="primary" :loading="creating" @click="submitCreate">发布</el-button>
+      </template>
+    </el-dialog>
 
     <el-dialog v-model="detailVisible" :title="detail?.title || '队伍详情'" width="580px" destroy-on-close>
       <div v-if="detail" class="detail-body">
@@ -74,19 +104,32 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { deleteTeam, fetchTeamDetail, fetchTeams, joinTeam } from '../api/team'
+import { createTeam, deleteTeam, fetchTeamDetail, fetchTeams, joinTeam } from '../api/team'
+import { fetchActivities } from '../api/activity'
 import { useUserStore } from '../stores/user'
 
 const router = useRouter()
+const route = useRoute()
 const userStore = useUserStore()
 const teams = ref([])
 const loading = ref(false)
 const detailVisible = ref(false)
 const detail = ref(null)
 const joining = ref(false)
+const createVisible = ref(false)
+const creating = ref(false)
+const activitiesLoading = ref(false)
+const activities = ref([])
+const createFormRef = ref()
+const createForm = reactive({ activityId: null, title: '', description: '', neededCount: 2, contact: '' })
+const createRules = {
+  activityId: [{ required: true, message: '请选择活动', trigger: 'change' }],
+  title: [{ required: true, message: '请填写招募标题', trigger: 'blur' }],
+  neededCount: [{ required: true, message: '请填写需要人数', trigger: 'blur' }]
+}
 
 const canModerate = computed(() => ['ADMIN', 'SCHOOL', 'SUPER_ADMIN'].includes(userStore.role))
 const isSelfMember = computed(() => (detail.value?.members || []).some((m) => m.self))
@@ -148,11 +191,68 @@ function dmMember(member) {
   router.push({ path: '/messages', query: { peer: member.peerRef, nickname: member.nickname } })
 }
 
+async function loadActivities() {
+  activitiesLoading.value = true
+  try {
+    const res = await fetchActivities({ page: 0, size: 50 })
+    activities.value = (res.data.content || []).filter((item) => ['NOT_STARTED', 'ONGOING'].includes(item.status))
+  } catch (e) {
+    activities.value = []
+  } finally {
+    activitiesLoading.value = false
+  }
+}
+
+async function openCreate() {
+  if (!userStore.isLoggedIn) {
+    router.push({ path: '/login', query: { redirect: route.fullPath } })
+    return
+  }
+  createForm.activityId = null
+  createForm.title = ''
+  createForm.description = ''
+  createForm.neededCount = 2
+  createForm.contact = ''
+  createVisible.value = true
+  await loadActivities()
+  const preId = Number(route.query.activityId)
+  if (preId && activities.value.some((item) => item.id === preId)) {
+    createForm.activityId = preId
+  }
+}
+
+async function submitCreate() {
+  const valid = await createFormRef.value?.validate().catch(() => false)
+  if (!valid) return
+  creating.value = true
+  try {
+    await createTeam({
+      activityId: createForm.activityId,
+      title: createForm.title.trim(),
+      description: createForm.description.trim() || null,
+      neededCount: createForm.neededCount,
+      contact: createForm.contact.trim() || null
+    })
+    ElMessage.success('招募已发布')
+    createVisible.value = false
+    await load()
+  } catch (e) {
+    ElMessage.error(e.message)
+  } finally {
+    creating.value = false
+  }
+}
+
 function goLogin() {
   router.push({ path: '/login', query: { redirect: '/teams' } })
 }
 
-onMounted(load)
+onMounted(async () => {
+  await load()
+  if (route.query.create === '1') {
+    await openCreate()
+  }
+})
 </script>
 
 <style scoped>
@@ -168,6 +268,17 @@ onMounted(load)
 .title {
   margin: 0 0 4px;
   color: #10243a;
+}
+
+.head-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.small {
+  font-size: 12px;
+  color: #55677c;
+  margin-left: 8px;
 }
 
 .team-grid {
