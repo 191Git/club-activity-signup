@@ -220,6 +220,56 @@ class P12UiTeamApiTest {
         assertThat(objectMapper.readTree(send).path("data").path("system").asBoolean(false)).isFalse();
     }
 
+
+    @Test
+    void teamDetailReturnsContactAndOwnershipFlags() throws Exception {
+        User captain = freshUserForPick("cap");
+        TeamRecruit team = createTeam(captain, 4);
+        User member = freshUserForPick("mem");
+        teamService.joinAndRegister(team.getId(), member);
+
+        String captainToken = loginToken(captain.getUsername());
+        String memberToken = loginToken(member.getUsername());
+
+        String captainView = mockMvc.perform(get("/api/teams/{id}", team.getId())
+                        .header("Authorization", "Bearer " + captainToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.mine").value(true))
+                .andExpect(jsonPath("$.data.joined").value(true))
+                .andExpect(jsonPath("$.data.contact").value("QQ 10001"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(captainView).contains("匿名同学#");
+
+        mockMvc.perform(get("/api/teams/{id}", team.getId())
+                        .header("Authorization", "Bearer " + memberToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.mine").value(false))
+                .andExpect(jsonPath("$.data.joined").value(true))
+                .andExpect(jsonPath("$.data.contact").value("QQ 10001"));
+
+        mockMvc.perform(get("/api/teams/{id}", team.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.mine").value(false))
+                .andExpect(jsonPath("$.data.joined").value(false))
+                .andExpect(jsonPath("$.data.contact").value("QQ 10001"));
+
+        String list = mockMvc.perform(get("/api/teams").header("Authorization", "Bearer " + captainToken))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(list).contains("\"mine\":true");
+    }
+
+    private User freshUserForPick(String tag) {
+        String username = "p12" + tag + (System.nanoTime() % 100000000L);
+        User user = new User();
+        user.setUsername(username);
+        user.setPassword(passwordEncoder.encode("Test@1234"));
+        user.setRealName("P12 归属测试");
+        user.setRole(UserRole.STUDENT);
+        user.setCreatedAt(LocalDateTime.now());
+        return userRepository.save(user);
+    }
+
     private String loginToken(String username) throws Exception {
         String body = objectMapper.writeValueAsString(new LoginRequest(username, "Test@1234"));
         String response = mockMvc.perform(post("/api/auth/login")

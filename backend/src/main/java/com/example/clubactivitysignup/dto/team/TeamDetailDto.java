@@ -17,5 +17,8 @@ public record TeamDetailDto(
         String status,
         String statusLabel,
         String createdAtText,
-        List<TeamMemberDto> members) {
+        List<TeamMemberDto> members,
+        String contact,
+        boolean mine,
+        boolean joined) {
 }

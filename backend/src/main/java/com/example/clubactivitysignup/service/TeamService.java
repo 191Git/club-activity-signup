@@ -206,6 +206,10 @@ public class TeamService {
                     .toList();
         }
         Activity activity = recruit.getActivity();
+        boolean mine = currentUserId != null && recruit.getCaptain() != null
+                && currentUserId.equals(recruit.getCaptain().getId());
+        boolean joined = currentUserId != null
+                && memberRepository.existsByRecruitIdAndUserId(recruit.getId(), currentUserId);
         return new TeamDetailDto(
                 recruit.getId(),
                 activity == null ? null : activity.getId(),
@@ -218,7 +222,10 @@ public class TeamService {
                 recruit.getStatus().name(),
                 recruit.getStatus().getLabel(),
                 recruit.getCreatedAtText(),
-                members);
+                members,
+                recruit.getContact(),
+                mine,
+                joined);
     }
 
     /**
