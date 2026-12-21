@@ -58,15 +58,18 @@
 
     <el-dialog v-model="dialogVisible" :title="mode === 'approve' ? '审批通过' : '驳回活动'" width="480px" align-center :close-on-click-modal="false">
       <p class="dialog-title">{{ current?.title }}</p>
-      <el-input
-        v-model="remark"
-        type="textarea"
-        :rows="4"
-        maxlength="255"
-        show-word-limit
-        :placeholder="mode === 'approve' ? '审批意见（选填）' : '请填写驳回原因（必填）'"
-      />
-      <p v-if="mode === 'reject'" class="hint">驳回原因会展示给社团管理员，便于修改后重新提交。</p>
+      <template v-if="mode === 'reject'">
+        <el-input
+          v-model="remark"
+          type="textarea"
+          :rows="4"
+          maxlength="255"
+          show-word-limit
+          placeholder="请填写驳回原因（必填）"
+        />
+        <p class="hint">驳回原因会展示给社团管理员，便于修改后重新提交。</p>
+      </template>
+      <p v-else class="hint">通过后活动进入「待发布」，可由社团管理员继续发布。</p>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
         <el-button :type="mode === 'approve' ? 'success' : 'danger'" :loading="submitting" @click="onConfirm">
