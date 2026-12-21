@@ -27,6 +27,16 @@
         <span class="text-muted">还没有账号？</span>
         <router-link to="/register">立即注册</router-link>
       </div>
+
+      <div class="demo-accounts">
+        <div class="demo-title">演示账号（仅开发环境）</div>
+        <ul class="demo-list">
+          <li><b>学生账号</b>：zhangsan / Test@1234（普通用户，仅浏览报名组队）</li>
+          <li><b>社团管理员</b>：admin / Test@1234（创建活动、提交审批）</li>
+          <li><b>学校审批员</b>：school / Test@1234（王教务，仅审批活动，通过/驳回）</li>
+          <li><b>超级管理员</b>：superadmin / admin@123（李鹏，全部权限）</li>
+        </ul>
+      </div>
     </el-card>
   </div>
 </template>
@@ -103,5 +113,29 @@ async function onSubmit() {
   justify-content: center;
   gap: 6px;
   font-size: 14px;
+}
+
+.demo-accounts {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px dashed #e6ebf2;
+  font-size: 12.5px;
+  color: #55677c;
+}
+
+.demo-title {
+  font-weight: 600;
+  color: #10243a;
+  margin-bottom: 6px;
+}
+
+.demo-list {
+  margin: 0;
+  padding-left: 18px;
+  line-height: 1.85;
+}
+
+.demo-list b {
+  color: #2f5878;
 }
 </style>
