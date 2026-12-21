@@ -4,12 +4,6 @@
     <el-aside class="aside" :class="{ 'aside-open': asideOpen }">
       <nav class="nav-v">
         <router-link
-          to="/"
-          class="nav-item"
-          :class="{ 'nav-active': navActive('/') }"
-          @click="asideOpen = false"
-        >首页</router-link>
-        <router-link
           to="/activities"
           class="nav-item"
           :class="{ 'nav-active': navActive('/activities') }"
@@ -273,8 +267,8 @@ onUnmounted(() => {
 .aside {
   width: 200px;
   flex: none;
-  background: #ffffff;
-  border-right: 1px solid rgba(0, 0, 0, 0.06);
+  background: #c9ddf0;
+  border-right: 1px solid rgba(18, 58, 94, 0.12);
   padding: 18px 10px;
   box-sizing: border-box;
   overflow-y: auto;
@@ -294,12 +288,12 @@ onUnmounted(() => {
 }
 
 .nav-v .nav-item:hover {
-  background: #f2f6fb;
+  background: rgba(255, 255, 255, 0.5);
   color: #123a5e;
 }
 
 .nav-v .nav-active {
-  background: rgba(224, 74, 31, 0.08);
+  background: rgba(18, 58, 94, 0.12);
 }
 
 /* 竖排：左侧短竖条指示器 */

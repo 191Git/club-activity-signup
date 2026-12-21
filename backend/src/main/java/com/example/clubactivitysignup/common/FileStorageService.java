@@ -122,6 +122,20 @@ public class FileStorageService {
         return storedName;
     }
 
+    /** 删除已落盘的文件：只按本目录内的 UUID 文件名删除，校验路径防穿越。 */
+    public void delete(String storedName) {
+        if (storedName == null || storedName.isBlank()) return;
+        Path target = root.resolve(storedName).normalize();
+        if (!target.startsWith(root)) {
+            throw new BizException(400, "非法文件名");
+        }
+        try {
+            Files.deleteIfExists(target);
+        } catch (IOException e) {
+            log.warn("删除文件失败: {}", storedName, e);
+        }
+    }
+
     private void fail(String original, long size, String reason) {
         log.warn("上传摘要: 文件名={}, 大小={}B, 校验=FAIL({})", original, size, reason);
         throw new BizException(400, "图片上传失败：" + reason);

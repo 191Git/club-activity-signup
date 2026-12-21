@@ -3,7 +3,6 @@
     <!-- Hero -->
     <section class="hero">
       <div class="hero-inner">
-        <span class="hero-tag">校园社团 · 学校审批 · 一站式活动发布与报名</span>
         <h1 class="hero-title">发现感兴趣的社团活动<br />一键报名，还能组队找队友</h1>
       </div>
     </section>
@@ -184,7 +183,7 @@ onMounted(() => {
 .hero {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, rgba(226, 240, 252, 0.72) 0%, rgba(198, 224, 245, 0.55) 100%);
+  background: transparent;
   color: var(--club-text);
   padding: 64px 20px 120px;
 }
@@ -220,15 +219,6 @@ onMounted(() => {
   margin: 0 auto;
 }
 
-.hero-tag {
-  display: inline-block;
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: rgba(18, 58, 94, 0.10);
-  color: #123a5e;
-  font-size: 13px;
-  letter-spacing: 0.3px;
-}
 
 .hero-title {
   margin: 20px 0 26px;

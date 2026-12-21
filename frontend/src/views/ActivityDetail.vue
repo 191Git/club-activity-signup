@@ -114,7 +114,18 @@
         <el-card shadow="never" class="block">
           <h3 class="block-title">活动掠影</h3>
           <div class="gallery">
-            <img v-for="(img, i) in gallery" :key="i" :src="img" :alt="'活动图片 ' + (i + 1)" />
+            <div v-for="(img, i) in gallery" :key="i" class="gallery-item">
+              <img :src="img.url" :alt="'活动图片 ' + (i + 1)" />
+              <el-button
+                v-if="canManageGallery && img.attachmentId != null"
+                class="gallery-delete"
+                type="danger"
+                size="small"
+                circle
+                :loading="deletingAttachment === img.attachmentId"
+                @click="onDeleteAttachment(img.attachmentId)"
+              >×</el-button>
+            </div>
           </div>
           <div v-if="userStore.isLoggedIn" class="gallery-actions">
             <input ref="fileInput" type="file" accept="image/png,image/jpeg" hidden @change="onUpload" />
@@ -353,7 +364,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { fetchActivity, fetchActivityTeams, reportView } from '../api/activity'
 import { createEvaluation, fetchEvaluations } from '../api/evaluation'
-import { fetchAttachments, uploadAttachment } from '../api/upload'
+import { fetchAttachments, uploadAttachment, deleteAttachment } from '../api/upload'
 import { deleteTeam, fetchTeamDetail, joinTeam } from '../api/team'
 import {
   celebrate,
@@ -404,11 +415,14 @@ const canModerateTeam = computed(() => ['ADMIN', 'SCHOOL', 'SUPER_ADMIN'].includ
 const isSelfTeamMember = computed(() => (teamDetail.value?.members || []).some((m) => m.self))
 
 const gallery = computed(() => {
-  const uploaded = attachments.value.map((item) => item.url)
-  if (uploaded.length === 0) return localGallery
-  // 上传图优先，不足 3 张时用本地示意图补齐，避免演示时只剩一张图
-  return [...uploaded, ...localGallery].slice(0, Math.max(3, uploaded.length))
+  const uploaded = attachments.value.map((item) => ({ url: item.url, attachmentId: item.id }))
+  if (uploaded.length === 0) return localGallery.map((url) => ({ url, attachmentId: null }))
+  // 上传图优先，不足 3 张时用本地示意图补齐；attachmentId 为空的是示意图，不可删
+  return [...uploaded, ...localGallery.map((url) => ({ url, attachmentId: null }))]
+    .slice(0, Math.max(3, uploaded.length))
 })
+const canManageGallery = computed(() => ['ADMIN', 'SUPER_ADMIN'].includes(userStore.role))
+const deletingAttachment = ref(null)
 const comments = ref([])
 const commentText = ref('')
 const commentSending = ref(false)
@@ -752,6 +766,24 @@ async function onUpload(event) {
   } finally {
     uploading.value = false
     event.target.value = ''
+  }
+}
+
+async function onDeleteAttachment(attachmentId) {
+  try {
+    await ElMessageBox.confirm('确定删除这张活动图片吗？删除后不可恢复。', '删除图片', { type: 'warning' })
+  } catch (e) {
+    return
+  }
+  deletingAttachment.value = attachmentId
+  try {
+    await deleteAttachment(activityId, attachmentId)
+    ElMessage.success('图片已删除')
+    await loadAttachments()
+  } catch (e) {
+    ElMessage.error(e.message)
+  } finally {
+    deletingAttachment.value = null
   }
 }
 
@@ -1277,12 +1309,22 @@ onUnmounted(() => {
   gap: 10px;
 }
 
+.gallery-item {
+  position: relative;
+}
+
 .gallery img {
   width: 100%;
   height: 130px;
   object-fit: cover;
   border-radius: 10px;
   display: block;
+}
+
+.gallery-delete {
+  position: absolute;
+  top: 6px;
+  right: 6px;
 }
 
 .empty-comment {

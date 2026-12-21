@@ -9,7 +9,9 @@
   --club-accent: #e04a1f;
   /* 全系统统一：透明浅蓝渐变背景 */
   --club-bg: #eaf3fb;
-  --club-bg-grad: linear-gradient(135deg, rgba(226, 240, 252, 0.72) 0%, rgba(198, 224, 245, 0.55) 100%);
+  --club-bg-grad:
+    radial-gradient(circle at 0% 0%, rgba(176, 211, 240, 0.75) 0%, rgba(176, 211, 240, 0) 55%),
+    radial-gradient(circle at 100% 100%, rgba(160, 200, 235, 0.70) 0%, rgba(160, 200, 235, 0) 55%);
   --glass-bg: rgba(255, 255, 255, 0.72);
   --glass-line: rgba(255, 255, 255, 0.6);
   --radius-lg: 16px;

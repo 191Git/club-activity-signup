@@ -213,12 +213,12 @@ onMounted(loadAll)
 }
 
 .group-ONGOING .group-head {
-  border-left-color: #e04a1f;
-  background: #fdf1ec;
+  border-left-color: #1f5f8b;
+  background: #eaf3fb;
 }
 
 .group-ONGOING .group-head h3 {
-  color: #b93a12;
+  color: #123a5e;
 }
 
 .group-FINISHED .group-head {

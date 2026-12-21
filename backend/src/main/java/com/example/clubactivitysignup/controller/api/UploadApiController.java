@@ -11,6 +11,7 @@ import com.example.clubactivitysignup.repository.ActivityRepository;
 import com.example.clubactivitysignup.security.UserPrincipal;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -82,5 +83,26 @@ public class UploadApiController {
                         item.getContentType(),
                         item.getUploadedAt()))
                 .toList());
+    }
+
+    /** 删除活动图片：仅社团管理员/超级管理员可用，同时删磁盘文件与附件记录。 */
+    @DeleteMapping("/api/activities/{id}/attachments/{attachmentId}")
+    public ApiResponse<Void> deleteAttachment(@PathVariable Long id,
+                                              @PathVariable Long attachmentId,
+                                              @AuthenticationPrincipal UserPrincipal principal) {
+        if (principal == null) {
+            throw new BizException(1002, "未登录或登录已过期，请重新登录");
+        }
+        if (!principal.role().canManageActivity()) {
+            throw new BizException(1003, "无权删除活动图片");
+        }
+        ActivityAttachment attachment = attachmentRepository.findById(attachmentId)
+                .orElseThrow(() -> new BizException(404, "图片不存在"));
+        if (!attachment.getActivityId().equals(id)) {
+            throw new BizException(400, "图片不属于该活动");
+        }
+        fileStorageService.delete(attachment.getStoredName());
+        attachmentRepository.delete(attachment);
+        return ApiResponse.ok("删除成功", (Void) null);
     }
 }

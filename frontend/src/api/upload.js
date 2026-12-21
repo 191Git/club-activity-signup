@@ -12,6 +12,11 @@ export function uploadAttachment(activityId, file) {
   return request.post(`/activities/${activityId}/attachments`, formData)
 }
 
+/** 删除活动图片（仅管理员） */
+export function deleteAttachment(activityId, attachmentId) {
+  return request.delete(`/activities/${activityId}/attachments/${attachmentId}`)
+}
+
 /** 通用图片上传（登录用户）：返回 { url, storedName, fileSize } */
 export function uploadImage(file) {
   const data = new FormData()

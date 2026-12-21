@@ -86,6 +86,11 @@ router.beforeEach((to) => {
     return { path: '/' }
   }
 
+  // 管理端登录后不进首页，直接到活动广场；普通用户/游客不受影响
+  if (to.path === '/' && user && ['ADMIN', 'SCHOOL', 'SUPER_ADMIN'].includes(user.role)) {
+    return { path: '/activities' }
+  }
+
   if (to.meta.requiresAuth && !token) {
     return { path: '/login', query: { redirect: to.fullPath } }
   }
