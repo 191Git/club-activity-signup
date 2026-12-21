@@ -184,8 +184,8 @@ onMounted(() => {
 .hero {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(120deg, #123a5e 0%, #1f5f8b 100%);
-  color: #fff;
+  background: linear-gradient(135deg, rgba(226, 240, 252, 0.72) 0%, rgba(198, 224, 245, 0.55) 100%);
+  color: var(--club-text);
   padding: 64px 20px 120px;
 }
 
@@ -194,7 +194,7 @@ onMounted(() => {
   content: "";
   position: absolute;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(18, 58, 94, 0.06);
   pointer-events: none;
 }
 
@@ -210,7 +210,7 @@ onMounted(() => {
   height: 220px;
   right: 180px;
   bottom: -120px;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(18, 58, 94, 0.05);
 }
 
 .hero-inner {
@@ -224,7 +224,8 @@ onMounted(() => {
   display: inline-block;
   padding: 6px 14px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(18, 58, 94, 0.10);
+  color: #123a5e;
   font-size: 13px;
   letter-spacing: 0.3px;
 }
@@ -234,6 +235,7 @@ onMounted(() => {
   font-size: 40px;
   line-height: 1.35;
   font-weight: 700;
+  color: #10243a;
 }
 
 /* ---------- 统计卡 ---------- */
