@@ -150,22 +150,20 @@ body {
   flex-wrap: wrap;
 }
 
-/* 新建/编辑活动弹窗：上下内边距为左右的一半（左右20px，上下10px） */
+/* 新建/编辑活动弹窗：距浏览器上下留白为左右距离的一半，内容超高时内部滚动；标题恢复默认内边距不顶上沿 */
+.el-dialog:has(.af-header) {
+  --dlg-gap-y: clamp(40px, calc((100vw - 640px) / 4), 220px);
+  max-height: calc(100vh - var(--dlg-gap-y) * 2) !important;
+}
 .af-header,
 .af-body,
 .af-footer {
   padding-left: 20px !important;
   padding-right: 20px !important;
-}
-.af-header {
-  padding-top: 10px !important;
-  padding-bottom: 10px !important;
+  padding-top: 20px !important;
+  padding-bottom: 20px !important;
 }
 .af-body {
-  padding-top: 10px !important;
-  padding-bottom: 10px !important;
-}
-.af-footer {
-  padding-top: 10px !important;
-  padding-bottom: 10px !important;
+  max-height: calc(100vh - var(--dlg-gap-y) * 2 - 120px);
+  overflow-y: auto;
 }
