@@ -150,10 +150,22 @@ body {
   flex-wrap: wrap;
 }
 
-/* 新建/编辑活动弹窗：距浏览器上下留白为左右距离的一半，内容超高时内部滚动；标题恢复默认内边距不顶上沿 */
+/* 新建/编辑活动弹窗：上下留白为左右距离的一半；小窗口时弹窗限高，仅内容区滚动，标题与底部按钮始终留在弹窗内 */
 .el-dialog:has(.af-header) {
   --dlg-gap-y: clamp(40px, calc((100vw - 640px) / 4), 220px);
+  display: flex;
+  flex-direction: column;
   max-height: calc(100vh - var(--dlg-gap-y) * 2) !important;
+  overflow: hidden;
+}
+.el-dialog:has(.af-header) .el-dialog__header,
+.el-dialog:has(.af-header) .el-dialog__footer {
+  flex: none;
+}
+.el-dialog:has(.af-header) .el-dialog__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 .af-header,
 .af-body,
@@ -162,8 +174,4 @@ body {
   padding-right: 20px !important;
   padding-top: 20px !important;
   padding-bottom: 20px !important;
-}
-.af-body {
-  max-height: calc(100vh - var(--dlg-gap-y) * 2 - 120px);
-  overflow-y: auto;
 }
