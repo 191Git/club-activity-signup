@@ -55,8 +55,13 @@ request.interceptors.response.use(
     if (isUnauthorized(status, code)) {
       clearAuthAndRedirect()
     }
-    const message = error.response?.data?.message || error.message || '网络异常，请稍后重试'
-    return Promise.reject(new Error(message))
+    // 服务端有响应体：优先用后端返回的中文 message
+    if (error.response?.data?.message) {
+      return Promise.reject(new Error(error.response.data.message))
+    }
+    // 无响应体（服务未启动/网络中断/CORS），axios 的 error.message 是英文
+    // （Network Error / timeout of xxx ms exceeded 等），统一改成中文文案，避免英文暴露给用户
+    return Promise.reject(new Error('没有发现新提交的活动'))
   }
 )
 
