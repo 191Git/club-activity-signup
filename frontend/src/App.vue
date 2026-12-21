@@ -1,7 +1,8 @@
 <template>
-  <el-container class="layout">
+  <!-- 管理端（ADMIN / SCHOOL / SUPER_ADMIN）：左侧竖向导航 -->
+  <el-container v-if="isStaff" class="layout layout-staff">
     <el-aside class="aside" :class="{ 'aside-open': asideOpen }">
-      <nav class="nav">
+      <nav class="nav-v">
         <router-link
           to="/"
           class="nav-item"
@@ -83,6 +84,74 @@
       </el-main>
     </el-container>
   </el-container>
+
+  <!-- 普通用户 / 游客：顶部横排导航（恢复 551af32 的实现） -->
+  <el-container v-else class="layout layout-h">
+    <el-header class="header">
+      <div class="header-inner">
+        <router-link to="/" class="brand">
+          <span class="brand-mark">社</span>
+          <span class="brand-text">社团活动报名平台</span>
+        </router-link>
+
+        <nav class="nav-h">
+          <router-link
+            to="/"
+            class="nav-item"
+            :class="{ 'nav-active': navActive('/') }"
+          >首页</router-link>
+          <router-link
+            to="/activities"
+            class="nav-item"
+            :class="{ 'nav-active': navActive('/activities') }"
+          >活动广场</router-link>
+          <router-link
+            to="/teams"
+            class="nav-item"
+            :class="{ 'nav-active': navActive('/teams') }"
+          >组队招募</router-link>
+
+          <router-link
+            v-for="item in extraItems"
+            :key="item.to"
+            :to="item.to"
+            class="nav-item"
+            :class="{ 'nav-active': navActive(item.to) }"
+          >
+            <el-badge
+              v-if="item.to === '/messages'"
+              :value="unreadMessages"
+              :hidden="unreadMessages === 0"
+              :max="99"
+              class="nav-badge"
+            >
+              <span class="nav-msg">📩 {{ item.label }}</span>
+            </el-badge>
+            <template v-else>{{ item.label }}</template>
+          </router-link>
+        </nav>
+
+        <form class="search" @submit.prevent="onSearch">
+          <input v-model="keyword" type="text" placeholder="搜索活动 / 主办方" aria-label="搜索活动" />
+          <button type="submit">搜索</button>
+        </form>
+
+        <div v-if="userStore.isLoggedIn" class="user-box">
+          <el-tag size="small" :type="roleTagType">{{ userStore.user?.roleLabel || '' }}</el-tag>
+          <span class="user-name">{{ userStore.displayName }}</span>
+          <el-button link type="danger" @click="logout">退出</el-button>
+        </div>
+        <div v-else class="user-box">
+          <router-link to="/login"><el-button size="small">登录</el-button></router-link>
+          <router-link to="/register"><el-button size="small" class="register-btn">注册</el-button></router-link>
+        </div>
+      </div>
+    </el-header>
+
+    <el-main class="main">
+      <router-view />
+    </el-main>
+  </el-container>
 </template>
 
 <script setup>
@@ -103,6 +172,9 @@ const canManage = computed(() => ['ADMIN', 'SUPER_ADMIN'].includes(userStore.rol
 const canApprove = computed(() => ['SCHOOL', 'SUPER_ADMIN'].includes(userStore.role))
 const canViewStats = computed(() => ['ADMIN', 'SCHOOL', 'SUPER_ADMIN'].includes(userStore.role))
 const canModerate = computed(() => ['ADMIN', 'SCHOOL', 'SUPER_ADMIN'].includes(userStore.role))
+
+// 只有管理端角色使用左侧竖排导航；普通用户与游客使用顶部横排
+const isStaff = computed(() => ['ADMIN', 'SCHOOL', 'SUPER_ADMIN'].includes(userStore.role))
 
 // 菜单按角色生成；未登录只显示公共入口
 const extraItems = computed(() => {
@@ -186,11 +258,18 @@ onUnmounted(() => {
 <style scoped>
 .layout {
   min-height: 100vh;
+}
+
+.layout-staff {
   flex-direction: row;
   align-items: stretch;
 }
 
-/* ---------- 左侧竖向导航 ---------- */
+.layout-h {
+  flex-direction: column;
+}
+
+/* ---------- 左侧竖向导航（仅管理端） ---------- */
 .aside {
   width: 200px;
   flex: none;
@@ -201,43 +280,35 @@ onUnmounted(() => {
   overflow-y: auto;
 }
 
-.nav {
+.nav-v {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-.nav-item {
-  position: relative;
+.nav-v .nav-item {
   display: flex;
-  align-items: center;
   padding: 11px 12px 11px 20px;
   border-radius: 10px;
-  color: #44546a;
-  text-decoration: none;
-  font-size: 14px;
-  white-space: nowrap;
-  cursor: pointer;
   transition: background 0.16s ease, color 0.16s ease;
 }
 
-.nav-item:hover {
+.nav-v .nav-item:hover {
   background: #f2f6fb;
   color: #123a5e;
 }
 
-.nav-active {
+.nav-v .nav-active {
   background: rgba(224, 74, 31, 0.08);
-  color: #123a5e;
-  font-weight: 600;
 }
 
-/* 左侧短竖条指示器 */
-.nav-active::after {
+/* 竖排：左侧短竖条指示器 */
+.nav-v .nav-active::after {
   content: "";
   position: absolute;
   left: 6px;
   top: 50%;
+  bottom: auto;
   transform: translateY(-50%);
   width: 3px;
   height: 18px;
@@ -245,32 +316,17 @@ onUnmounted(() => {
   background: var(--club-accent);
 }
 
-.nav-msg {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.nav-badge {
-  display: inline-flex;
-  align-items: center;
-}
-
-.nav-badge :deep(.el-badge__content) {
-  transform: translate(10px, -8px);
-}
-
 .aside-mask {
   display: none;
 }
 
-/* ---------- 右侧内容区 ---------- */
 .content-col {
   flex: 1;
   min-width: 0;
   flex-direction: column;
 }
 
+/* ---------- 顶部 header（两套布局共用） ---------- */
 .header {
   position: sticky;
   top: 0;
@@ -288,6 +344,13 @@ onUnmounted(() => {
   align-items: center;
   gap: 18px;
   padding: 0 24px;
+}
+
+/* 横排：与 551af32 一致的内容宽度 */
+.layout-h .header-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 20px;
 }
 
 .aside-toggle {
@@ -320,6 +383,72 @@ onUnmounted(() => {
   letter-spacing: 0.5px;
   color: #123a5e;
   white-space: nowrap;
+}
+
+/* ---------- 导航项（横排/竖排共用基础样式） ---------- */
+.nav-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  color: #44546a;
+  text-decoration: none;
+  font-size: 14px;
+  white-space: nowrap;
+  flex: none;
+  cursor: pointer;
+}
+
+.nav-item:hover {
+  color: #123a5e;
+}
+
+.nav-active {
+  color: #123a5e;
+  font-weight: 600;
+}
+
+/* 横排：文字下方短圆角条 */
+.nav-active::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  right: auto;
+  bottom: 6px;
+  width: 60%;
+  transform: translateX(-50%);
+  height: 3px;
+  border-radius: 999px;
+  background: var(--club-accent);
+}
+
+/* ---------- 顶部横向菜单（普通用户 / 游客） ---------- */
+.nav-h {
+  display: flex;
+  align-items: stretch;
+  gap: 18px;
+  flex: 1;
+  min-width: 0;
+  height: 64px;
+  white-space: nowrap;
+}
+
+.nav-h .nav-item {
+  height: 64px;
+}
+
+.nav-msg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.nav-badge {
+  display: inline-flex;
+  align-items: center;
+}
+
+.nav-badge :deep(.el-badge__content) {
+  transform: translate(8px, -8px);
 }
 
 .search {
@@ -402,7 +531,7 @@ onUnmounted(() => {
   }
 }
 
-/* 窄屏：侧边栏折叠为抽屉，顶部显示汉堡按钮 */
+/* 窄屏：管理端侧边栏折叠为抽屉，顶部显示汉堡按钮 */
 @media (max-width: 900px) {
   .aside {
     position: fixed;
