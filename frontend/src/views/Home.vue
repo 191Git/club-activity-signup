@@ -56,38 +56,6 @@
       </div>
     </section>
 
-    <!-- 已登录：角色快捷入口（三步引导仅游客可见） -->
-    <section v-else class="page-inner quick">
-      <div class="section-head">
-        <div>
-          <h2>快捷入口</h2>
-          <p class="sub">{{ userStore.user?.roleLabel || '' }}可用的功能入口</p>
-        </div>
-      </div>
-      <div class="quick-grid">
-        <button v-reveal class="quick-card" @click="router.push('/activities')">
-          <span class="quick-icon">🎪</span>
-          <span class="quick-title">活动广场</span>
-          <span class="quick-desc">浏览活动与组队信息</span>
-        </button>
-        <button v-if="canManage" v-reveal class="quick-card" @click="router.push('/admin/activities')">
-          <span class="quick-icon">🗂</span>
-          <span class="quick-title">活动管理</span>
-          <span class="quick-desc">新建、提交审批与发布</span>
-        </button>
-        <button v-if="canApprove" v-reveal class="quick-card" @click="router.push('/approvals')">
-          <span class="quick-icon">✅</span>
-          <span class="quick-title">学校审批</span>
-          <span class="quick-desc">通过或驳回活动申请</span>
-        </button>
-        <button v-if="canViewStats" v-reveal class="quick-card" @click="router.push('/stats')">
-          <span class="quick-icon">📊</span>
-          <span class="quick-title">数据看板</span>
-          <span class="quick-desc">报名与活动统计</span>
-        </button>
-      </div>
-    </section>
-
     <!-- 最新活动 -->
     <section class="page-inner latest">
       <div class="section-head">
@@ -143,9 +111,6 @@ const latest = ref([])
 const loading = ref(false)
 const stats = ref({ activityCount: null, openActivityCount: null, registrationCount: null, teamCount: null })
 
-const canManage = computed(() => ['ADMIN', 'SUPER_ADMIN'].includes(userStore.role))
-const canApprove = computed(() => ['SCHOOL', 'SUPER_ADMIN'].includes(userStore.role))
-const canViewStats = computed(() => ['ADMIN', 'SCHOOL', 'SUPER_ADMIN'].includes(userStore.role))
 
 const statCards = computed(() => [
   { label: '已发布活动（场）', value: formatCount(stats.value.activityCount), to: '/activities' },
@@ -269,57 +234,6 @@ onMounted(() => {
   font-size: 40px;
   line-height: 1.35;
   font-weight: 700;
-}
-
-/* ---------- 已登录快捷入口 ---------- */
-.quick {
-  margin-top: 44px;
-}
-
-.quick-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.quick-card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  text-align: left;
-  background: #fff;
-  border: 1px solid rgba(16, 36, 58, 0.08);
-  border-radius: var(--radius-lg);
-  padding: 20px;
-  cursor: pointer;
-  box-shadow: var(--shadow-soft);
-  transition: transform 0.16s ease, box-shadow 0.16s ease;
-}
-
-.quick-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 26px rgba(18, 58, 94, 0.12);
-}
-
-.quick-icon {
-  font-size: 22px;
-}
-
-.quick-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: #123a5e;
-}
-
-.quick-desc {
-  font-size: 12.5px;
-  color: #55677c;
-}
-
-@media (max-width: 1080px) {
-  .quick-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 /* ---------- 统计卡 ---------- */
