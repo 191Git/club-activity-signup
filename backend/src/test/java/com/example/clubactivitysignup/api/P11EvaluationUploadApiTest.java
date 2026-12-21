@@ -187,6 +187,29 @@ class P11EvaluationUploadApiTest {
                 .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("活动未结束")));
     }
 
+
+    @Test
+    void anonymousSeesOtherUsersEvaluations() throws Exception {
+        String token = freshStudent();
+        String content = "P21 游客可见他人评价-" + (System.nanoTime() % 100000);
+        mockMvc.perform(post("/api/activities/6/evaluations")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(evalBody(5, content)))
+                .andExpect(status().isOk());
+
+        String body = mockMvc.perform(get("/api/activities/6/evaluations?page=0&size=50"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(body).contains(content);
+        assertThat(body).contains("匿名同学");
+        assertThat(body.toLowerCase()).doesNotContain("userid");
+        assertThat(body.toLowerCase()).doesNotContain("phone");
+        assertThat(body.toLowerCase()).doesNotContain("studentno");
+        assertThat(body).doesNotContain("realName");
+    }
+
     // ---------------- 上传 ----------------
 
     @Test

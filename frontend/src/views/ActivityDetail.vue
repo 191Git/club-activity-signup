@@ -192,8 +192,11 @@
         </el-card>
 
         <el-card shadow="never" class="block">
-          <h3 class="block-title">活动评价</h3>
-          <div v-if="evaluations.length === 0" class="text-muted empty-eval">暂无评价</div>
+          <div class="block-head">
+            <h3 class="block-title">活动评价</h3>
+            <span class="eval-public-tip">所有评价对所有访问者可见</span>
+          </div>
+          <div v-if="evaluations.length === 0" class="text-muted empty-eval">暂无评价，快来发表第一条吧</div>
           <div v-else class="eval-list">
             <div v-for="item in evaluations" :key="item.id" class="eval-item">
               <div class="eval-top">
