@@ -149,3 +149,23 @@ body {
   gap: 6px;
   flex-wrap: wrap;
 }
+
+/* 新建/编辑活动弹窗：上下内边距为左右的一半 */
+.activity-form-dialog .el-dialog__header,
+.activity-form-dialog .el-dialog__body,
+.activity-form-dialog .el-dialog__footer {
+  padding-left: 20px;
+  padding-right: 20px;
+}
+.activity-form-dialog .el-dialog__header {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.activity-form-dialog .el-dialog__body {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.activity-form-dialog .el-dialog__footer {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
