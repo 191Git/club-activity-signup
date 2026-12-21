@@ -7,6 +7,9 @@
   --club-brand: #123a5e;
   --club-brand-2: #1f5f8b;
   --club-accent: #e04a1f;
+  /* 全系统统一：透明浅蓝渐变背景 */
+  --club-bg: #eaf3fb;
+  --club-bg-grad: linear-gradient(135deg, rgba(226, 240, 252, 0.72) 0%, rgba(198, 224, 245, 0.55) 100%);
   --glass-bg: rgba(255, 255, 255, 0.72);
   --glass-line: rgba(255, 255, 255, 0.6);
   --radius-lg: 16px;
@@ -26,9 +29,20 @@
   box-sizing: border-box;
 }
 
+html,
+body,
+#app {
+  min-height: 100%;
+}
+
 body {
   margin: 0;
-  background: var(--club-bg);
+  /* 全系统透明浅蓝渐变，固定在视口，滚动时不重复拉伸 */
+  background-color: var(--club-bg);
+  background-image: var(--club-bg-grad);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+  background-size: cover;
   color: var(--club-text);
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
 }

@@ -512,7 +512,8 @@ onUnmounted(() => {
 }
 
 .main {
-  background: #f5f7fa;
+  /* 透明，透出 body 的全系统浅蓝渐变 */
+  background: transparent;
   padding: 0 0 40px;
 }
 
