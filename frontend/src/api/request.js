@@ -9,6 +9,14 @@ const request = axios.create({
 function clearAuthAndRedirect() {
   localStorage.removeItem('club_token')
   localStorage.removeItem('club_user')
+  // 同步清理 Pinia 内存态，避免登录过期后顶部仍显示旧身份；动态 import 以避免循环依赖
+  import('../stores/user').then(({ useUserStore }) => {
+    try {
+      useUserStore().clear()
+    } catch (e) {
+      // store 尚未初始化时忽略，localStorage 已清理
+    }
+  })
   // 动态导入 router，避免 request -> router -> views -> request 的循环依赖
   import('../router').then(({ default: router }) => {
     if (router.currentRoute.value.path !== '/login') {
