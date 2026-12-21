@@ -150,22 +150,22 @@ body {
   flex-wrap: wrap;
 }
 
-/* 新建/编辑活动弹窗：上下内边距为左右的一半 */
-.activity-form-dialog .el-dialog__header,
-.activity-form-dialog .el-dialog__body,
-.activity-form-dialog .el-dialog__footer {
-  padding-left: 20px;
-  padding-right: 20px;
+/* 新建/编辑活动弹窗：上下内边距为左右的一半（左右20px，上下10px） */
+.af-header,
+.af-body,
+.af-footer {
+  padding-left: 20px !important;
+  padding-right: 20px !important;
 }
-.activity-form-dialog .el-dialog__header {
-  padding-top: 10px;
-  padding-bottom: 10px;
+.af-header {
+  padding-top: 10px !important;
+  padding-bottom: 10px !important;
 }
-.activity-form-dialog .el-dialog__body {
-  padding-top: 10px;
-  padding-bottom: 10px;
+.af-body {
+  padding-top: 10px !important;
+  padding-bottom: 10px !important;
 }
-.activity-form-dialog .el-dialog__footer {
-  padding-top: 10px;
-  padding-bottom: 10px;
+.af-footer {
+  padding-top: 10px !important;
+  padding-bottom: 10px !important;
 }
