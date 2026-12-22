@@ -20,13 +20,16 @@
           <el-table-column prop="applicantName" label="提交人" width="100" />
           <el-table-column label="盖章图" width="90" align="center">
             <template #default="{ row }">
-              <img
+              <el-image
                 v-if="row.stampUrl"
                 class="stamp-thumb"
                 :src="row.stampUrl"
-                alt="盖章图片"
-                @click="openPreview(row.stampUrl)"
-              />
+                :preview-src-list="[row.stampUrl]"
+                :preview-teleported="true"
+                fit="cover"
+              >
+                <template #error><span class="text-muted">加载失败</span></template>
+              </el-image>
               <span v-else class="text-muted">未上传</span>
             </template>
           </el-table-column>
@@ -72,12 +75,15 @@
       <p class="dialog-title">{{ current?.title }}</p>
       <div v-if="current?.stampUrl" class="stamp-box">
         <span class="stamp-label">部门盖章</span>
-        <img
+        <el-image
           class="stamp-dialog-img"
           :src="current.stampUrl"
-          alt="盖章图片"
-          @click="openPreview(current.stampUrl)"
-        />
+          :preview-src-list="[current.stampUrl]"
+          :preview-teleported="true"
+          fit="cover"
+        >
+          <template #error><span class="text-muted">加载失败</span></template>
+        </el-image>
       </div>
       <template v-if="mode === 'reject'">
         <el-input
@@ -98,10 +104,6 @@
         </el-button>
       </template>
     </el-dialog>
-
-    <el-dialog v-model="previewVisible" title="盖章图片" width="720px" align-center :close-on-click-modal="false">
-      <img v-if="previewUrl" :src="previewUrl" class="stamp-full" alt="盖章图片" />
-    </el-dialog>
   </div>
 </template>
 
@@ -120,13 +122,6 @@ const submitting = ref(false)
 const mode = ref('approve')
 const current = ref(null)
 const remark = ref('')
-const previewVisible = ref(false)
-const previewUrl = ref('')
-
-function openPreview(url) {
-  previewUrl.value = url
-  previewVisible.value = true
-}
 
 async function loadAll() {
   loading.value = true
@@ -238,12 +233,20 @@ onMounted(loadAll)
 .stamp-thumb {
   width: 52px;
   height: 38px;
-  object-fit: cover;
   border-radius: 6px;
   border: 1px solid rgba(18, 58, 94, 0.15);
   cursor: zoom-in;
   display: inline-block;
   vertical-align: middle;
+  overflow: hidden;
+}
+
+.stamp-thumb :deep(img),
+.stamp-dialog-img :deep(img) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .stamp-box {
@@ -263,18 +266,9 @@ onMounted(loadAll)
 .stamp-dialog-img {
   width: 110px;
   height: 80px;
-  object-fit: cover;
   border-radius: 8px;
   border: 1px solid rgba(18, 58, 94, 0.15);
   cursor: zoom-in;
-}
-
-.stamp-full {
-  display: block;
-  max-width: 100%;
-  max-height: 65vh;
-  margin: 0 auto;
-  object-fit: contain;
-  border-radius: 8px;
+  overflow: hidden;
 }
 </style>
