@@ -18,6 +18,18 @@
             <template #default="{ row }">{{ formatTime(row.startTime) }}</template>
           </el-table-column>
           <el-table-column prop="applicantName" label="提交人" width="100" />
+          <el-table-column label="盖章图" width="90" align="center">
+            <template #default="{ row }">
+              <img
+                v-if="row.stampUrl"
+                class="stamp-thumb"
+                :src="row.stampUrl"
+                alt="盖章图片"
+                @click="openPreview(row.stampUrl)"
+              />
+              <span v-else class="text-muted">未上传</span>
+            </template>
+          </el-table-column>
           <el-table-column label="简介" min-width="220">
             <template #default="{ row }">
               <span class="ellipsis">{{ row.description || '-' }}</span>
@@ -58,6 +70,15 @@
 
     <el-dialog v-model="dialogVisible" :title="mode === 'approve' ? '审批通过' : '驳回活动'" width="480px" align-center :close-on-click-modal="false">
       <p class="dialog-title">{{ current?.title }}</p>
+      <div v-if="current?.stampUrl" class="stamp-box">
+        <span class="stamp-label">部门盖章</span>
+        <img
+          class="stamp-dialog-img"
+          :src="current.stampUrl"
+          alt="盖章图片"
+          @click="openPreview(current.stampUrl)"
+        />
+      </div>
       <template v-if="mode === 'reject'">
         <el-input
           v-model="remark"
@@ -77,6 +98,10 @@
         </el-button>
       </template>
     </el-dialog>
+
+    <el-dialog v-model="previewVisible" title="盖章图片" width="720px" align-center :close-on-click-modal="false">
+      <img v-if="previewUrl" :src="previewUrl" class="stamp-full" alt="盖章图片" />
+    </el-dialog>
   </div>
 </template>
 
@@ -95,6 +120,13 @@ const submitting = ref(false)
 const mode = ref('approve')
 const current = ref(null)
 const remark = ref('')
+const previewVisible = ref(false)
+const previewUrl = ref('')
+
+function openPreview(url) {
+  previewUrl.value = url
+  previewVisible.value = true
+}
 
 async function loadAll() {
   loading.value = true
@@ -201,5 +233,48 @@ onMounted(loadAll)
   margin: 8px 0 0;
   font-size: 12.5px;
   color: #55677c;
+}
+
+.stamp-thumb {
+  width: 52px;
+  height: 38px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid rgba(18, 58, 94, 0.15);
+  cursor: zoom-in;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.stamp-box {
+  margin: 0 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.stamp-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #10243a;
+  flex: none;
+}
+
+.stamp-dialog-img {
+  width: 110px;
+  height: 80px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid rgba(18, 58, 94, 0.15);
+  cursor: zoom-in;
+}
+
+.stamp-full {
+  display: block;
+  max-width: 100%;
+  max-height: 65vh;
+  margin: 0 auto;
+  object-fit: contain;
+  border-radius: 8px;
 }
 </style>
