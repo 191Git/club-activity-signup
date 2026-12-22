@@ -265,6 +265,10 @@ onUnmounted(() => {
 
 /* ---------- 左侧竖向导航（仅管理端） ---------- */
 .aside {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100vh;
   width: 200px;
   flex: none;
   background: #c9ddf0;
