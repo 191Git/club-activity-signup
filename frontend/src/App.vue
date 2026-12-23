@@ -4,12 +4,6 @@
     <el-aside class="aside" :class="{ 'aside-open': asideOpen }">
       <nav class="nav-v">
         <router-link
-          to="/activities"
-          class="nav-item"
-          :class="{ 'nav-active': navActive('/activities') }"
-          @click="asideOpen = false"
-        >活动广场</router-link>
-        <router-link
           to="/teams"
           class="nav-item"
           :class="{ 'nav-active': navActive('/teams') }"
