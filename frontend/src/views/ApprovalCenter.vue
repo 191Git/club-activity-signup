@@ -3,7 +3,7 @@
     <div class="head">
       <div>
         <h2 class="title">学校审批中心</h2>
-        <p class="text-muted">审核社团提交的活动：通过后由管理员发布上线；驳回须填写原因</p>
+        <p class="text-muted">审核社团提交的活动：通过后由社团管理员在「活动管理」发布；只有「已发布」且未取消的活动才会出现在活动广场；驳回须填写原因</p>
       </div>
       <el-button :loading="loading" @click="loadAll">刷新</el-button>
     </div>
@@ -51,6 +51,13 @@
       </el-tab-pane>
 
       <el-tab-pane :label="`已处理（${processed.length}）`" name="processed">
+        <el-alert
+          class="status-tip"
+          type="info"
+          :closable="false"
+          show-icon
+          title="「已发布」= 已上架活动广场（已取消的除外）；「已通过待发布」= 学校已通过，还需社团管理员在「活动管理」点击发布；「已驳回」= 未通过。"
+        />
         <el-table v-loading="loading" :data="processed" class="club-table" stripe style="width: 100%">
           <el-table-column prop="title" label="活动名称" min-width="220" />
           <el-table-column prop="categoryLabel" label="分类" width="100" />
@@ -63,7 +70,15 @@
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="活动状态" width="100">
+          <el-table-column label="广场展示" width="150" align="center">
+            <template #default="{ row }">
+              <el-tag v-if="row.approvalStatus === 'PUBLISHED' && row.status !== 'CANCELLED'" size="small" type="success">广场可见</el-tag>
+              <el-tag v-else-if="row.approvalStatus === 'PUBLISHED'" size="small" type="info">已取消·不上架</el-tag>
+              <el-tag v-else-if="row.approvalStatus === 'APPROVED'" size="small" type="warning">未上架·待发布</el-tag>
+              <el-tag v-else size="small" type="info">未上架</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="运行状态" width="100">
             <template #default="{ row }">{{ row.statusLabel }}</template>
           </el-table-column>
         </el-table>
@@ -228,6 +243,11 @@ onMounted(loadAll)
   margin: 8px 0 0;
   font-size: 12.5px;
   color: #55677c;
+}
+
+.status-tip {
+  margin-bottom: 12px;
+  border-radius: 10px;
 }
 
 .stamp-thumb {

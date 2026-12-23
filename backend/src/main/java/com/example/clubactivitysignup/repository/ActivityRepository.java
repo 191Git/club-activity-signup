@@ -25,6 +25,9 @@ public interface ActivityRepository extends JpaRepository<Activity, Long>, JpaSp
 
     long countByApprovalStatusAndStatus(ApprovalStatus approvalStatus, ActivityStatus status);
 
+    /** 已发布且未取消的活动数（与活动广场可见口径一致）。 */
+    long countByApprovalStatusAndStatusNot(ApprovalStatus approvalStatus, ActivityStatus status);
+
     long countByCategory(ActivityCategory category);
 
     long countByStartTimeAfter(LocalDateTime time);
@@ -50,9 +53,10 @@ public interface ActivityRepository extends JpaRepository<Activity, Long>, JpaSp
     /** 活动管理：全部状态，最近更新在前。 */
     List<Activity> findAllByOrderByCreatedAtDesc();
 
-    /** 已发布活动的分类分布：[分类, 数量]。 */
-    @Query("select a.category, count(a) from Activity a where a.approvalStatus = :approval group by a.category order by count(a) desc")
-    List<Object[]> countGroupByCategory(@Param("approval") ApprovalStatus approval);
+    /** 已发布且未取消活动的分类分布：[分类, 数量]。 */
+    @Query("select a.category, count(a) from Activity a where a.approvalStatus = :approval and a.status <> :excludedStatus group by a.category order by count(a) desc")
+    List<Object[]> countGroupByCategory(@Param("approval") ApprovalStatus approval,
+                                        @Param("excludedStatus") ActivityStatus excludedStatus);
 
     /** 该管理员创建的活动。 */
     List<Activity> findByApplicantIdOrderByCreatedAtDesc(Long applicantId);

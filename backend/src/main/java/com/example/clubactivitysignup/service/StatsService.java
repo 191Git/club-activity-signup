@@ -5,6 +5,7 @@ import com.example.clubactivitysignup.dto.StatsOverview;
 import com.example.clubactivitysignup.dto.TopActivity;
 import com.example.clubactivitysignup.entity.Activity;
 import com.example.clubactivitysignup.entity.ActivityCategory;
+import com.example.clubactivitysignup.entity.ActivityStatus;
 import com.example.clubactivitysignup.entity.ApprovalStatus;
 import com.example.clubactivitysignup.entity.Registration;
 import com.example.clubactivitysignup.repository.ActivityRepository;
@@ -41,7 +42,8 @@ public class StatsService {
     }
 
     public StatsOverview overview() {
-        long publishedCount = activityRepository.countByApprovalStatus(ApprovalStatus.PUBLISHED);
+        long publishedCount = activityRepository.countByApprovalStatusAndStatusNot(
+                ApprovalStatus.PUBLISHED, ActivityStatus.CANCELLED);
         long openCount = activityServiceOpenCount();
         long registrationCount = registrationRepository.countByActivity_ApprovalStatus(ApprovalStatus.PUBLISHED);
         long userCount = userRepository.count();
@@ -49,7 +51,8 @@ public class StatsService {
         long teamCount = teamRecruitRepository.countByStatus(com.example.clubactivitysignup.entity.TeamStatus.OPEN);
 
         List<CategoryStat> categoryStats = new ArrayList<>();
-        for (Object[] row : activityRepository.countGroupByCategory(ApprovalStatus.PUBLISHED)) {
+        for (Object[] row : activityRepository.countGroupByCategory(
+                ApprovalStatus.PUBLISHED, ActivityStatus.CANCELLED)) {
             ActivityCategory category = (ActivityCategory) row[0];
             long count = ((Number) row[1]).longValue();
             int percent = publishedCount == 0 ? 0 : (int) Math.round(count * 100.0 / publishedCount);

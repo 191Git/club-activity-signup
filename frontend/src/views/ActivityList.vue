@@ -9,7 +9,7 @@
     <section v-for="(group, gi) in visibleGroups" :key="group.key" v-reveal="gi * 80" class="group" :class="'group-' + group.key">
       <div class="group-head">
         <h3>{{ group.title }}</h3>
-        <span class="group-count">{{ group.items.length }} 场</span>
+        <span class="group-count">{{ group.total }} 场</span>
       </div>
 
       <div v-loading="group.loading" class="grid">
@@ -56,6 +56,11 @@
           class="empty"
         />
       </div>
+      <div v-if="group.items.length < group.total" class="group-more">
+        <el-button :loading="group.loadingMore" @click="loadMore(group)">
+          加载更多（剩余 {{ group.total - group.items.length }} 场）
+        </el-button>
+      </div>
     </section>
   </div>
 </template>
@@ -69,11 +74,12 @@ const router = useRouter()
 const route = useRoute()
 const routeKeyword = () => (typeof route.query.keyword === 'string' ? route.query.keyword : '')
 
-// 后端 /api/activities 支持 status 参数；分段后每段各取前 6 条
+// 后端 /api/activities 支持 status 参数；分段后一次加载全部（上限 50，超过时可继续加载更多）
+const GROUP_PAGE_SIZE = 50
 const groups = reactive([
-  { key: 'NOT_STARTED', title: '即将开始', items: [], loading: false },
-  { key: 'ONGOING', title: '进行中', items: [], loading: false },
-  { key: 'FINISHED', title: '已结束', items: [], loading: false }
+  { key: 'NOT_STARTED', title: '即将开始', items: [], loading: false, total: 0, page: 0, loadingMore: false },
+  { key: 'ONGOING', title: '进行中', items: [], loading: false, total: 0, page: 0, loadingMore: false },
+  { key: 'FINISHED', title: '已结束', items: [], loading: false, total: 0, page: 0, loadingMore: false }
 ])
 
 const keyword = ref(routeKeyword())
@@ -90,16 +96,40 @@ async function loadGroup(group) {
   try {
     const res = await fetchActivities({
       page: 0,
-      size: 6,
+      size: GROUP_PAGE_SIZE,
       status: group.key,
       keyword: keyword.value || undefined
     })
     group.items = res.data.content
+    group.total = res.data.totalElements
+    group.page = 0
   } catch (e) {
     group.items = []
+    group.total = 0
     console.error('加载活动失败', group.key, e)
   } finally {
     group.loading = false
+  }
+}
+
+async function loadMore(group) {
+  if (group.loadingMore || group.items.length >= group.total) return
+  group.loadingMore = true
+  try {
+    const nextPage = group.page + 1
+    const res = await fetchActivities({
+      page: nextPage,
+      size: GROUP_PAGE_SIZE,
+      status: group.key,
+      keyword: keyword.value || undefined
+    })
+    group.items = [...group.items, ...res.data.content]
+    group.total = res.data.totalElements
+    group.page = nextPage
+  } catch (e) {
+    console.error('加载更多活动失败', group.key, e)
+  } finally {
+    group.loadingMore = false
   }
 }
 
@@ -370,5 +400,11 @@ onMounted(loadAll)
   background: #fff;
   border-radius: 14px;
   padding: 10px 0;
+}
+
+.group-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
 }
 </style>
