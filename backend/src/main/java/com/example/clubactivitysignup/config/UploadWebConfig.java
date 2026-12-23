@@ -1,5 +1,6 @@
 package com.example.clubactivitysignup.config;
 
+import com.example.clubactivitysignup.common.StoragePaths;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
@@ -11,12 +12,12 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration
 public class UploadWebConfig implements WebMvcConfigurer {
 
-    @Value("${club.storage.dir:./storage/uploads}")
+    @Value("${app.storage.dir:}")
     private String storageDir;
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        String location = storageDir.replace('\\', '/');
+        String location = StoragePaths.resolve(storageDir).replace('\\', '/');
         if (!location.endsWith("/")) {
             location = location + "/";
         }

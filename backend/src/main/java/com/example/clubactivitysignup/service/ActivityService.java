@@ -1,11 +1,21 @@
 package com.example.clubactivitysignup.service;
 
+import com.example.clubactivitysignup.common.FileStorageService;
 import com.example.clubactivitysignup.entity.Activity;
+import com.example.clubactivitysignup.entity.ActivityAttachment;
 import com.example.clubactivitysignup.entity.ActivityCategory;
 import com.example.clubactivitysignup.entity.ActivityStatus;
 import com.example.clubactivitysignup.entity.ApprovalStatus;
 import com.example.clubactivitysignup.entity.User;
+import com.example.clubactivitysignup.repository.ActivityAttachmentRepository;
+import com.example.clubactivitysignup.repository.ActivityCelebrationRepository;
+import com.example.clubactivitysignup.repository.ActivityCommentRepository;
+import com.example.clubactivitysignup.repository.ActivityEvaluationRepository;
 import com.example.clubactivitysignup.repository.ActivityRepository;
+import com.example.clubactivitysignup.repository.ActivityWishRepository;
+import com.example.clubactivitysignup.repository.PrivateMessageRepository;
+import com.example.clubactivitysignup.repository.TeamMemberRepository;
+import com.example.clubactivitysignup.repository.TeamRecruitRepository;
 import com.example.clubactivitysignup.repository.RegistrationRepository;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Page;
@@ -35,14 +45,38 @@ public class ActivityService {
 
     private final ActivityRepository activityRepository;
     private final RegistrationRepository registrationRepository;
-    private final com.example.clubactivitysignup.repository.ActivityWishRepository wishRepository;
+    private final ActivityWishRepository wishRepository;
+    private final ActivityCelebrationRepository celebrationRepository;
+    private final ActivityCommentRepository commentRepository;
+    private final ActivityEvaluationRepository evaluationRepository;
+    private final ActivityAttachmentRepository attachmentRepository;
+    private final PrivateMessageRepository privateMessageRepository;
+    private final TeamRecruitRepository teamRecruitRepository;
+    private final TeamMemberRepository teamMemberRepository;
+    private final FileStorageService fileStorageService;
 
     public ActivityService(ActivityRepository activityRepository,
                            RegistrationRepository registrationRepository,
-                           com.example.clubactivitysignup.repository.ActivityWishRepository wishRepository) {
+                           ActivityWishRepository wishRepository,
+                           ActivityCelebrationRepository celebrationRepository,
+                           ActivityCommentRepository commentRepository,
+                           ActivityEvaluationRepository evaluationRepository,
+                           ActivityAttachmentRepository attachmentRepository,
+                           PrivateMessageRepository privateMessageRepository,
+                           TeamRecruitRepository teamRecruitRepository,
+                           TeamMemberRepository teamMemberRepository,
+                           FileStorageService fileStorageService) {
         this.activityRepository = activityRepository;
         this.registrationRepository = registrationRepository;
         this.wishRepository = wishRepository;
+        this.celebrationRepository = celebrationRepository;
+        this.commentRepository = commentRepository;
+        this.evaluationRepository = evaluationRepository;
+        this.attachmentRepository = attachmentRepository;
+        this.privateMessageRepository = privateMessageRepository;
+        this.teamRecruitRepository = teamRecruitRepository;
+        this.teamMemberRepository = teamMemberRepository;
+        this.fileStorageService = fileStorageService;
     }
 
     // ---------------- 查询 ----------------
@@ -184,8 +218,30 @@ public class ActivityService {
         if (activity.getApprovalStatus() == ApprovalStatus.PENDING) {
             throw new BusinessException("该活动正在等待学校审批，请先撤回后再删除");
         }
-        registrationRepository.deleteByActivityId(activity.getId());
-        activityRepository.delete(activity);
+        // 先清理所有引用该活动的子数据，避免外键约束导致删除失败
+        teamRecruitRepository.findByActivityIdOrderByCreatedAtDesc(id)
+                .forEach(team -> teamMemberRepository.deleteByRecruitId(team.getId()));
+        teamRecruitRepository.deleteByActivityId(id);
+        wishRepository.deleteByActivityId(id);
+        celebrationRepository.deleteByActivityId(id);
+        commentRepository.deleteByActivityId(id);
+        evaluationRepository.deleteByActivityId(id);
+        privateMessageRepository.deleteByActivityId(id);
+        attachmentRepository.findByActivityIdOrderByUploadedAtDesc(id)
+                .forEach(attachment -> fileStorageService.delete(attachment.getStoredName()));
+        attachmentRepository.deleteByActivityId(id);
+        registrationRepository.deleteByActivityId(id);
+        deleteStoredFile(activity.getCoverUrl());
+        deleteStoredFile(activity.getStampUrl());
+        activityRepository.deleteById(id);
+    }
+
+    /** 删除活动封面 / 盖章图对应的落盘文件（仅限 /uploads/ 路径）。 */
+    private void deleteStoredFile(String url) {
+        if (!StringUtils.hasText(url) || !url.startsWith("/uploads/")) {
+            return;
+        }
+        fileStorageService.delete(url.substring("/uploads/".length()));
     }
 
     /** 提交学校审批。 */

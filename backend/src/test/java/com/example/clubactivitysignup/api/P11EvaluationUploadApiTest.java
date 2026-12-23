@@ -249,7 +249,8 @@ class P11EvaluationUploadApiTest {
                 .andReturn().getResponse().getContentAsString();
 
         String storedName = objectMapper.readTree(body).path("data").path("storedName").asText();
-        Path stored = Paths.get("storage", "uploads", storedName);
+        Path stored = Paths.get(com.example.clubactivitysignup.common.StoragePaths.resolve(
+                System.getenv("CLUB_STORAGE_DIR")), storedName);
         assertThat(Files.exists(stored)).isTrue();
         Files.deleteIfExists(stored);
     }

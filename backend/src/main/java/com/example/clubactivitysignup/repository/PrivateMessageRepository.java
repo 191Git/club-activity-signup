@@ -26,4 +26,10 @@ public interface PrivateMessageRepository extends JpaRepository<PrivateMessage, 
     @Modifying
     @Query("update PrivateMessage m set m.read = true where m.fromUser.id = :fromId and m.toUser.id = :toId and m.read = false")
     int markRead(@Param("fromId") Long fromId, @Param("toId") Long toId);
+    long countByActivityId(Long activityId);
+
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("delete from PrivateMessage m where m.activity.id = :activityId")
+    void deleteByActivityId(@Param("activityId") Long activityId);
 }

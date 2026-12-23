@@ -30,16 +30,16 @@ public class FileStorageService {
     private static final byte[] PNG_MAGIC = {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
     private static final byte[] JPG_MAGIC = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF};
 
-    @Value("${club.storage.dir:./storage/uploads}")
+    @Value("${app.storage.dir:}")
     private String storageDir;
 
-    @Value("${club.storage.max-bytes:1048576}")
+    @Value("${app.storage.max-bytes:1048576}")
     private long maxBytes;
 
-    @Value("${club.storage.allowed-exts:jpg,jpeg,png}")
+    @Value("${app.storage.allowed-exts:jpg,jpeg,png}")
     private String allowedExts;
 
-    @Value("${club.storage.allowed-mime:image/jpeg,image/png}")
+    @Value("${app.storage.allowed-mime:image/jpeg,image/png}")
     private String allowedMime;
 
     private Path root;
@@ -48,7 +48,7 @@ public class FileStorageService {
 
     @PostConstruct
     void init() {
-        this.root = Paths.get(storageDir).toAbsolutePath().normalize();
+        this.root = Paths.get(StoragePaths.resolve(storageDir)).toAbsolutePath().normalize();
         this.extSet = Arrays.stream(allowedExts.split(","))
                 .map(s -> s.trim().toLowerCase(Locale.ROOT))
                 .filter(s -> !s.isEmpty())
